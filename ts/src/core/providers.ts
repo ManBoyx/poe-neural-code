@@ -1,5 +1,6 @@
 /** Fournisseurs par clé d'API et serveurs locaux (compatibles OpenAI). Aucun n'est imposé ; Poe est recommandé. */
 import { getKey, type KeyLookup } from "./secrets"
+import { officialExtras } from "./poe-official"
 
 export interface ProviderSpec {
   id: string
@@ -177,7 +178,7 @@ export type CatalogResult = { ok: true; models: ModelInfo[] } | { ok: false; rea
 
 const cache = new Map<string, { at: number; res: CatalogResult }>()
 
-export async function catalog(p: ProviderSpec, opts: { fetchImpl?: typeof fetch; timeoutMs?: number; refresh?: boolean } = {}): Promise<CatalogResult> {
+export async function catalog(p: ProviderSpec, opts: { fetchImpl?: typeof fetch; timeoutMs?: number; refresh?: boolean; officialExtras?: boolean } = {}): Promise<CatalogResult> {
   const hit = cache.get(p.id)
   if (!opts.refresh && hit && Date.now() - hit.at < 600_000) return hit.res
   const f = opts.fetchImpl ?? fetch
@@ -195,6 +196,11 @@ export async function catalog(p: ProviderSpec, opts: { fetchImpl?: typeof fetch;
       const j: any = await r.json()
       const data = Array.isArray(j?.data) ? j.data : Array.isArray(j) ? j : []
       res = { ok: true, models: p.id === "poe" ? parsePoe(data) : parseGeneric(p.id, data) }
+      // Poe : modèles officiels récents encore absents de /v1/models (GPT-5.5, Claude Opus 5.5…), lus sur poe.com
+      if (p.id === "poe" && res.ok && (opts.officialExtras ?? !opts.fetchImpl)) {
+        const known = new Set(res.models.map((m) => m.id.toLowerCase()))
+        res.models.push(...(await officialExtras(known, { fetchImpl: opts.fetchImpl, auth: headers.Authorization }).catch(() => [])))
+      }
     }
   } catch (e) {
     const n = (e as Error).name
