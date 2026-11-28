@@ -80,6 +80,11 @@ export function officialFromPage(html: string, handle: string): ModelInfo | null
   try { return fromPage(html, handle) } catch { return null }
 }
 
+/** La page contient-elle la fiche de ce bot ? */
+function hasBot(html: string, handle: string): boolean {
+  try { return botNodes(nextData(html)).some((x) => x.handle === handle) } catch { return false }
+}
+
 function fromPage(html: string, handle: string): ModelInfo | null {
   const b = botNodes(nextData(html)).find((x) => x.handle === handle)
   if (!b || b.isOfficialBot !== true || b.isDeleted || b.deletionState && b.deletionState !== "not_deleted" || b.isDown || b.canUserAccessBot === false || b.isPrivateBot) return null
@@ -169,7 +174,7 @@ export interface Discovery {
  * des profils d'éditeurs et versions intermédiaires devinées, moins ceux déjà dans le catalogue ; seuls les bots
  * marqués officiels sont gardés.
  */
-export async function discoverOfficial(known: Set<string>, f: Fetch = fetch): Promise<Discovery> {
+export async function discoverOfficial(known: Set<string>, f: Fetch = fetch, previous: string[] = []): Promise<Discovery> {
   let complete = true
   const profiles = await pool(OFFICIAL_CREATORS, 4, async (c) => {
     const p = await page(f, "profile/" + c)
@@ -179,12 +184,13 @@ export async function discoverOfficial(known: Set<string>, f: Fetch = fetch): Pr
   const seen = [...new Set(profiles.flat())]
   const lower = new Set(seen.map((h) => h.toLowerCase()))
   const guessed = candidates([...known], seen).filter((h) => !lower.has(h.toLowerCase()))
-  const fresh = [...new Set([...seen, ...guessed])].filter((h) => !known.has(h.toLowerCase()))
+  // les modèles trouvés les jours précédents sont revérifiés aussi : un bot retiré par Poe disparaît de la liste
+  const fresh = [...new Set([...seen, ...guessed, ...previous.filter((h) => HANDLE.test(h))])].filter((h) => !known.has(h.toLowerCase()))
   const checked = new Set<string>()
   const models: ModelInfo[] = []
   await pool(fresh, 6, async (h) => {
     const p = await page(f, encodeURIComponent(h))
-    if (p.state === "fail") { complete = false; return }
+    if (p.state === "fail" || (p.state === "ok" && !hasBot(p.html, h))) { complete = false; return } // page sans fiche (maintenance…) : inconnu
     checked.add(h.toLowerCase())
     const m = p.state === "ok" ? officialFromPage(p.html, h) : null
     if (m) models.push(m)
@@ -225,7 +231,7 @@ export async function officialExtras(known: Set<string>, opts: { fetchImpl?: Fet
   memo ??= readDisk()
   const keep = (ms: ModelInfo[]) => ms.filter((m) => !known.has(m.id.toLowerCase()))
   if (memo && Date.now() - memo.at < DAY) return keep(memo.models)
-  pending ??= discoverOfficial(known, opts.fetchImpl).then((d) => {
+  pending ??= discoverOfficial(known, opts.fetchImpl, memo?.models.map((m) => m.id)).then((d) => {
     const models = merge(memo?.models ?? [], d)
     memo = { at: d.complete ? Date.now() : Date.now() - DAY + 3_600_000, models }
     writeDisk(memo)
@@ -235,6 +241,9 @@ export async function officialExtras(known: Set<string>, opts: { fetchImpl?: Fet
   const timer = new Promise<ModelInfo[]>((r) => setTimeout(() => r([]), opts.waitMs ?? 8000))
   return keep(await Promise.race([pending, timer]))
 }
+
+/** Fin de la découverte en cours (null s'il n'y en a pas) : l'interface relit alors le catalogue. */
+export function officialReady(): Promise<void> | null { return pending ? pending.then(() => {}, () => {}) : null }
 
 /** Une découverte est en cours (le catalogue ne doit alors pas être gardé longtemps sans elle). */
 export function officialBusy(): boolean { return pending !== null }

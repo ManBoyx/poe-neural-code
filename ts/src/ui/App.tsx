@@ -8,6 +8,7 @@ import { tmpdir } from "node:os"
 import { join, resolve as resolvePath } from "node:path"
 import { detect, type Detected } from "../core/detect"
 import { catalog, keyFor, provider, PROVIDERS, verifyKey, type ModelInfo } from "../core/providers"
+import { officialReady } from "../core/poe-official"
 import { run as secretRun, setKey, SERVICE, storageName } from "../core/secrets"
 import { streamChat, type Msg } from "../core/chat"
 import { choose, load, save, type Choice, type State } from "../core/store"
@@ -387,6 +388,11 @@ export function App(props: { cwd: string }) {
     if (key !== "ok" && key !== "local") return
     const r = await catalog(p, { refresh })
     setStatus(id, r.ok ? { key, keyNote, models: r.models, loading: false, error: undefined } : { key, keyNote, loading: false, error: r.reason })
+    // Poe : modèles officiels récents encore en cours de recherche sur poe.com, ajoutés dès qu'ils arrivent
+    if (id === "poe" && r.ok) officialReady()?.then(async () => {
+      const r2 = await catalog(p, { refresh: true })
+      if (r2.ok) setStatus(id, { models: r2.models })
+    })
   }
 
   /** Repropose /connect : clé absente, supprimée ou modifiée (fournisseur utilisé ou recommandé). */
