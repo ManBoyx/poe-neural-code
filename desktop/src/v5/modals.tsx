@@ -29,7 +29,12 @@ export function ModelPicker({ onClose, onKeys, toast }: { onClose: () => void; o
   const [q, setQ] = useState("");
   const [openCat, setOpenCat] = useState<string | null>(null);
   const inp = useRef<HTMLInputElement>(null);
-  useEffect(() => { get<ModelsPayload>("/api/models").then(setData).catch((e) => toast(e.message, "error")); inp.current?.focus(); }, []);
+  useEffect(() => {
+    get<ModelsPayload>("/api/models").then(setData).catch((e) => toast(e.message, "error")); inp.current?.focus();
+    // premier lancement : les modèles officiels récents de Poe arrivent quelques secondes après, on relit la liste
+    const ts = [9_000, 22_000].map((ms) => setTimeout(() => get<ModelsPayload>("/api/models").then(setData).catch(() => {}), ms));
+    return () => ts.forEach(clearTimeout);
+  }, []);
   const choose = async (c: Choice) => {
     try { await post("/api/choose", c); onClose(); } catch (e: any) { toast(e.message, "error"); }
   };

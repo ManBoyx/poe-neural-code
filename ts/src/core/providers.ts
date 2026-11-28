@@ -1,6 +1,7 @@
 /** Fournisseurs par clé d'API et serveurs locaux (compatibles OpenAI). Aucun n'est imposé ; Poe est recommandé. */
 import { getKey, type KeyLookup } from "./secrets"
 import { officialBusy, officialExtras } from "./poe-official"
+export { officialReady } from "./poe-official"
 
 export interface ProviderSpec {
   id: string
@@ -226,4 +227,15 @@ export async function poeBalance(opts: { fetchImpl?: typeof fetch } = {}): Promi
   } catch {
     return { ok: false, reason: "réseau indisponible" }
   }
+}
+
+/** Catalogue Poe complété par les modèles officiels trouvés depuis (sans relire /v1/models). */
+export async function withOfficial(models: ModelInfo[]): Promise<ModelInfo[]> {
+  const base = models.filter((m) => !m.label || m.provider !== "poe")
+  const known = new Set(base.map((m) => m.id.toLowerCase()))
+  const extra = await officialExtras(known).catch(() => [] as ModelInfo[])
+  // le cache du catalogue reçoit aussi la liste complète
+  const hit = cache.get("poe")
+  if (hit?.res.ok) hit.res = { ok: true, models: [...base, ...extra] }
+  return [...base, ...extra]
 }

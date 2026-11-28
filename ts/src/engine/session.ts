@@ -21,8 +21,7 @@ import { McpManager } from "../core/mcp"
 import { estimateTokens, Memory, rememberRequest } from "../core/memory"
 import { Permissions, type Decision, type PermMode, type Request } from "../core/permissions"
 import { isProtected, listProjects, needsProject, openProject, PROTECT_RULE, projectsRoot, slug } from "../core/protect"
-import { catalog, keyFor, provider, PROVIDERS, verifyKey, type ModelInfo, modelCategory, type ModelCategory } from "../core/providers"
-import { officialReady } from "../core/poe-official"
+import { catalog, keyFor, officialReady, provider, PROVIDERS, verifyKey, withOfficial, type ModelInfo, modelCategory, type ModelCategory } from "../core/providers"
 import { agentModels, agentPowerFor, runAgent, type Power } from "../core/agents"
 import { available as sandboxAvailable, sandboxFor } from "../core/sandbox"
 import { Snapshots } from "../core/snapshots"
@@ -194,8 +193,8 @@ export class EngineSession {
       this.keyState[id] = "ok"
       // Poe : modèles officiels récents encore en cours de recherche sur poe.com, ajoutés dès qu'ils arrivent
       if (id === "poe") officialReady()?.then(async () => {
-        const r2 = await catalog(p, { refresh: true })
-        if (r2.ok) { this.models[id] = r2.models; this.emit({ type: "state" }) }
+        this.models[id] = await withOfficial(r.models)
+        this.emit({ type: "state" })
       })
     } else this.keyState[id] = p.local ? "ne tourne pas" : r.reason
     this.emit({ type: "state" })
