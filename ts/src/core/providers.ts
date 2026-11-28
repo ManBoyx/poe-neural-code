@@ -1,6 +1,6 @@
 /** Fournisseurs par clé d'API et serveurs locaux (compatibles OpenAI). Aucun n'est imposé ; Poe est recommandé. */
 import { getKey, type KeyLookup } from "./secrets"
-import { officialExtras } from "./poe-official"
+import { officialBusy, officialExtras } from "./poe-official"
 
 export interface ProviderSpec {
   id: string
@@ -199,14 +199,15 @@ export async function catalog(p: ProviderSpec, opts: { fetchImpl?: typeof fetch;
       // Poe : modèles officiels récents encore absents de /v1/models (GPT-5.5, Claude Opus 5.5…), lus sur poe.com
       if (p.id === "poe" && res.ok && (opts.officialExtras ?? !opts.fetchImpl)) {
         const known = new Set(res.models.map((m) => m.id.toLowerCase()))
-        res.models.push(...(await officialExtras(known, { fetchImpl: opts.fetchImpl, auth: headers.Authorization }).catch(() => [])))
+        res.models.push(...(await officialExtras(known, { fetchImpl: opts.fetchImpl }).catch(() => [])))
       }
     }
   } catch (e) {
     const n = (e as Error).name
     res = { ok: false, reason: p.local ? "ne tourne pas" : n === "TimeoutError" ? "délai dépassé" : "réseau indisponible" }
   }
-  cache.set(p.id, { at: Date.now(), res })
+  // découverte des modèles officiels encore en cours : catalogue gardé 15 s seulement, pour reprendre ses ajouts
+  cache.set(p.id, { at: p.id === "poe" && officialBusy() ? Date.now() - 585_000 : Date.now(), res })
   return res
 }
 

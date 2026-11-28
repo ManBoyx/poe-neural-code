@@ -55,23 +55,32 @@ function kindOf(handle: string): string[] {
   return ["text"]
 }
 
-/** Réglages annoncés par la page du bot (customUIDefinition : listes et interrupteurs). */
+/** Réglages annoncés par la page du bot (customUIDefinition : listes et interrupteurs). Toute forme inattendue est ignorée. */
 function uiParams(def: unknown): ModelParam[] {
   let j: any
   try { j = typeof def === "string" ? JSON.parse(def) : def } catch { return [] }
   const out: ModelParam[] = []
-  for (const s of j?.sections ?? []) for (const c of s?.controls ?? []) {
+  const arr = (x: any): any[] => (Array.isArray(x) ? x : [])
+  for (const s of arr(j?.sections)) for (const c of arr(s?.controls)) {
     const name = c?.parameter_name
     if (typeof name !== "string" || !/^[a-z0-9_]{1,40}$/i.test(name) || out.some((p) => p.name === name)) continue
-    if (c.control === "toggle_switch") out.push({ name, kind: "boolean", default: c.default_value, description: String(c.label ?? "").slice(0, 120) })
-    else if (c.control === "drop_down" && Array.isArray(c.options))
-      out.push({ name, kind: "enum", choices: c.options.map((o: any) => String(o?.value)).filter(Boolean), default: c.default_value, description: String(c.label ?? "").slice(0, 120) })
+    const description = typeof c.label === "string" ? c.label.slice(0, 120) : ""
+    const dflt = ["string", "number", "boolean"].includes(typeof c.default_value) ? c.default_value : undefined
+    if (c.control === "toggle_switch") out.push({ name, kind: "boolean", default: dflt, description })
+    else if (c.control === "drop_down") {
+      const choices = arr(c.options).map((o: any) => o?.value).filter((v: any) => typeof v === "string" && v.length <= 40)
+      if (choices.length) out.push({ name, kind: "enum", choices, default: dflt, description })
+    }
   }
   return out
 }
 
 /** Fiche d'un bot officiel lue sur sa page, ou null s'il n'est pas officiel, supprimé ou indisponible. */
 export function officialFromPage(html: string, handle: string): ModelInfo | null {
+  try { return fromPage(html, handle) } catch { return null }
+}
+
+function fromPage(html: string, handle: string): ModelInfo | null {
   const b = botNodes(nextData(html)).find((x) => x.handle === handle)
   if (!b || b.isOfficialBot !== true || b.isDeleted || b.deletionState && b.deletionState !== "not_deleted" || b.isDown || b.canUserAccessBot === false || b.isPrivateBot) return null
   const output = kindOf(handle)
@@ -85,9 +94,16 @@ export function officialFromPage(html: string, handle: string): ModelInfo | null
   }
 }
 
-async function page(f: Fetch, path: string): Promise<string> {
-  const r = await f("https://poe.com/" + path, { headers: { "User-Agent": "Mozilla/5.0 Eclipse" }, signal: AbortSignal.timeout(12_000), redirect: "manual" })
-  return r.ok ? await r.text() : ""
+type Page = { state: "ok"; html: string } | { state: "absent" } | { state: "fail" }
+
+/** Page publique de poe.com, sans clé. Un bot inexistant redirige (3xx) ou renvoie 404 ; le reste est un échec. */
+async function page(f: Fetch, path: string): Promise<Page> {
+  try {
+    const r = await f("https://poe.com/" + path, { headers: { "User-Agent": "Mozilla/5.0 Eclipse" }, signal: AbortSignal.timeout(12_000), redirect: "manual" })
+    if (r.ok) return { state: "ok", html: await r.text() }
+    await r.body?.cancel().catch(() => {})
+    return (r.status >= 300 && r.status < 400) || r.status === 404 || r.status === 410 ? { state: "absent" } : { state: "fail" }
+  } catch { return { state: "fail" } }
 }
 
 async function pool<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
@@ -113,58 +129,67 @@ const FAMILIES: { prefix: string; suffixes: string[] }[] = [
 ]
 
 const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1))
+const VERSION_MAX = 30 // au-delà, un numéro lu sur une page est ignoré (et la boucle reste courte)
 
 /**
- * Noms probables des versions manquantes : entre la plus récente du catalogue et la plus récente vue sur les profils
- * (ou une version majeure plus loin), par pas de 0,1. Exportée pour les tests.
+ * Noms probables des versions manquantes : de la plus récente du catalogue jusqu'à la plus récente vue sur les profils
+ * (une version majeure plus loin au moins, deux au plus), par pas de 0,1. Exportée pour les tests.
  */
 export function candidates(known: string[], seen: string[]): string[] {
   const out = new Set<string>()
   for (const fam of FAMILIES) {
+    const esc = fam.prefix.replace(/[.-]/g, "\\$&")
     const ver = (names: string[]) => names.map((n) => {
-      const m = n.match(new RegExp("^" + fam.prefix.replace(/[.-]/g, "\\$&") + "(\\d+(?:\\.\\d)?)(?:-|$)", "i"))
+      const m = n.match(new RegExp("^" + esc + "(\\d{1,2}(?:\\.\\d)?)(?:-|$)", "i"))
       return m ? Number(m[1]) : NaN
-    }).filter((v) => Number.isFinite(v))
+    }).filter((v) => Number.isFinite(v) && v >= 0 && v <= VERSION_MAX)
     const a = ver(known), b = ver(seen)
     if (!a.length && !b.length) continue
     // suffixes vus sur les profils (GPT-6.2-Astra, GPT-6-Sol…) : on les cherche aussi sur les versions voisines
     const sfx = new Set(fam.suffixes)
     for (const n of seen) {
-      const m = n.match(new RegExp("^" + fam.prefix.replace(/[.-]/g, "\\$&") + "\\d+(?:\\.\\d)?(-[A-Za-z]{2,12})$", "i"))
+      const m = n.match(new RegExp("^" + esc + "\\d{1,2}(?:\\.\\d)?(-[A-Za-z]{2,12})$", "i"))
       if (m && sfx.size < 10) sfx.add(m[1])
     }
-    const start = a.length ? Math.max(...a) : Math.min(...b)
-    const end = Math.min(Math.max(b.length ? Math.max(...b) : 0, start + 1), start + 2)
-    for (let t = Math.round(start * 10); t <= Math.round(end * 10); t++)
-      for (const s of sfx) out.add(fam.prefix + fmt(t / 10) + s)
+    const start = Math.round((a.length ? Math.max(...a) : Math.min(...b)) * 10)
+    const end = Math.min(Math.max(b.length ? Math.round(Math.max(...b) * 10) : 0, start + 10), start + 20)
+    for (let t = start; t <= end; t++) for (const s of sfx) out.add(fam.prefix + fmt(t / 10) + s)
   }
   return [...out].filter((h) => HANDLE.test(h))
 }
 
-/** Le modèle existe-t-il pour l'API ? Requête volontairement vide : refusée avant toute génération (aucun point). */
-async function exists(f: Fetch, auth: string, model: string): Promise<boolean> {
-  try {
-    const r = await f("https://api.poe.com/v1/chat/completions", { method: "POST", signal: AbortSignal.timeout(10_000),
-      headers: { Authorization: auth, "Content-Type": "application/json" }, body: JSON.stringify({ model, messages: [] }) })
-    await r.body?.cancel().catch(() => {})
-    return r.status === 400
-  } catch { return false }
+export interface Discovery {
+  models: ModelInfo[] // bots officiels trouvés
+  checked: Set<string> // handles vérifiés pour de bon (trouvés, absents ou non officiels), en minuscules
+  complete: boolean // aucune page en échec
 }
 
-/** Interroge poe.com : bots officiels récents des éditeurs, moins ceux déjà dans le catalogue de l'API. */
-export async function discoverOfficial(known: Set<string>, f: Fetch = fetch, auth?: string): Promise<ModelInfo[]> {
-  const profiles = await pool(OFFICIAL_CREATORS, 4, async (c) => profileHandles(await page(f, "profile/" + c).catch(() => ""), c))
+/**
+ * Interroge poe.com, uniquement des pages publiques et sans clé (aucun appel à l'API, donc aucun point) : bots récents
+ * des profils d'éditeurs et versions intermédiaires devinées, moins ceux déjà dans le catalogue ; seuls les bots
+ * marqués officiels sont gardés.
+ */
+export async function discoverOfficial(known: Set<string>, f: Fetch = fetch): Promise<Discovery> {
+  let complete = true
+  const profiles = await pool(OFFICIAL_CREATORS, 4, async (c) => {
+    const p = await page(f, "profile/" + c)
+    if (p.state === "fail") complete = false
+    return p.state === "ok" ? profileHandles(p.html, c) : []
+  })
   const seen = [...new Set(profiles.flat())]
-  let guessed: string[] = []
-  if (auth) {
-    const lower = new Set(seen.map((h) => h.toLowerCase()))
-    const cands = candidates([...known], seen).filter((h) => !known.has(h.toLowerCase()) && !lower.has(h.toLowerCase()))
-    const ok = await pool(cands, 6, (h) => exists(f, auth, h))
-    guessed = cands.filter((_, i) => ok[i])
-  }
+  const lower = new Set(seen.map((h) => h.toLowerCase()))
+  const guessed = candidates([...known], seen).filter((h) => !lower.has(h.toLowerCase()))
   const fresh = [...new Set([...seen, ...guessed])].filter((h) => !known.has(h.toLowerCase()))
-  const infos = await pool(fresh, 6, async (h) => officialFromPage(await page(f, encodeURIComponent(h)).catch(() => ""), h))
-  return infos.filter((x): x is ModelInfo => !!x)
+  const checked = new Set<string>()
+  const models: ModelInfo[] = []
+  await pool(fresh, 6, async (h) => {
+    const p = await page(f, encodeURIComponent(h))
+    if (p.state === "fail") { complete = false; return }
+    checked.add(h.toLowerCase())
+    const m = p.state === "ok" ? officialFromPage(p.html, h) : null
+    if (m) models.push(m)
+  })
+  return { models, checked, complete }
 }
 
 function readDisk(): { at: number; models: ModelInfo[] } | null {
@@ -184,24 +209,35 @@ function writeDisk(v: { at: number; models: ModelInfo[] }) {
 }
 
 /**
- * Modèles officiels manquants, sans jamais bloquer longtemps : liste du jour en mémoire ou sur le disque ; sinon on
- * interroge poe.com (20 s au plus au tout premier lancement, puis en arrière-plan quand la liste a plus d'un jour).
+ * Fusion avec la liste précédente : un modèle déjà connu n'est retiré que si sa page a été vérifiée pour de bon
+ * (absent ou plus officiel) ; une page en échec (réseau, 429…) le laisse en place.
  */
-export async function officialExtras(known: Set<string>, opts: { fetchImpl?: Fetch; waitMs?: number; auth?: string } = {}): Promise<ModelInfo[]> {
+export function merge(old: ModelInfo[], d: Discovery): ModelInfo[] {
+  const ids = new Set(d.models.map((m) => m.id.toLowerCase()))
+  return [...d.models, ...old.filter((m) => !ids.has(m.id.toLowerCase()) && !d.checked.has(m.id.toLowerCase()))]
+}
+
+/**
+ * Modèles officiels manquants, sans bloquer longtemps : liste du jour en mémoire ou sur le disque ; sinon on interroge
+ * poe.com (8 s au plus au tout premier lancement, puis en arrière-plan). Une découverte incomplète est refaite dans l'heure.
+ */
+export async function officialExtras(known: Set<string>, opts: { fetchImpl?: Fetch; waitMs?: number } = {}): Promise<ModelInfo[]> {
   memo ??= readDisk()
   const keep = (ms: ModelInfo[]) => ms.filter((m) => !known.has(m.id.toLowerCase()))
   if (memo && Date.now() - memo.at < DAY) return keep(memo.models)
-  pending ??= discoverOfficial(known, opts.fetchImpl, opts.auth).then((models) => {
-    // échec complet (réseau) : on garde l'ancienne liste plutôt que de tout perdre
-    if (!models.length && memo?.models.length) return memo.models
-    memo = { at: Date.now(), models }
+  pending ??= discoverOfficial(known, opts.fetchImpl).then((d) => {
+    const models = merge(memo?.models ?? [], d)
+    memo = { at: d.complete ? Date.now() : Date.now() - DAY + 3_600_000, models }
     writeDisk(memo)
     return models
   }).catch(() => memo?.models ?? []).finally(() => { pending = null })
   if (memo) return keep(memo.models) // liste ancienne tout de suite, la nouvelle arrive pour la prochaine fois
-  const timer = new Promise<ModelInfo[]>((r) => setTimeout(() => r([]), opts.waitMs ?? 20_000))
+  const timer = new Promise<ModelInfo[]>((r) => setTimeout(() => r([]), opts.waitMs ?? 8000))
   return keep(await Promise.race([pending, timer]))
 }
+
+/** Une découverte est en cours (le catalogue ne doit alors pas être gardé longtemps sans elle). */
+export function officialBusy(): boolean { return pending !== null }
 
 /** Pour les tests. */
 export function resetOfficialCache() { memo = null; pending = null }
