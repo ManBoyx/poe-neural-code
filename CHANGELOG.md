@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 5.0.3 — CLI (30 novembre 2026)
+- Limites d'abonnement de Claude Code et de Codex (fenêtre de 5 heures et fenêtre hebdomadaire) dans `/usage` :
+  pourcentage utilisé et remise à zéro. Claude Code : demandé à Anthropic avec sa connexion, comme son `/usage` ;
+  Codex : lu dans ses journaux (valeur de la dernière utilisation).
+- Le texte sélectionné à la souris est copié dans le presse-papiers (OSC 52), Eclipse captant la souris.
+- Le bypass total reste actif d'un lancement à l'autre : mot de passe demandé une seule fois, `/bypass off` l'arrête.
+  Toujours refusé sans bubblewrap ; le quitter redemande le mot de passe pour le réactiver.
+
 ## 5.0.2 — CLI (28 novembre 2026)
 - `/voice` devient une dictée : tu parles, le texte s'écrit dans la saisie, transcrit par OpenAI (celle de ChatGPT).
   Whisper et la voix qui lisait les réponses ne sont plus utilisés. Échap annule à tout moment.
