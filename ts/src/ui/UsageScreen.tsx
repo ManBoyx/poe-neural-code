@@ -8,6 +8,7 @@ import { useKeyboard } from "@opentui/solid"
 import type { ScrollBoxRenderable } from "@opentui/core"
 import { Budget, dayStart, monthStart, tokens, weekStart, type Totals } from "../core/budget"
 import { poeBalance } from "../core/providers"
+import { agentLimits, untilText, type AgentLimits } from "../core/limits"
 import { C, I } from "./theme"
 import { t } from "./i18n"
 
@@ -46,8 +47,10 @@ const PERIODS = [
 export function UsageScreen(props: UsageProps) {
   const [period, setPeriod] = createSignal(0)
   const [balance, setBalance] = createSignal<string>("lecture du solde…")
+  const [limits, setLimits] = createSignal<AgentLimits[] | null>(null)
   let scroll: ScrollBoxRenderable | undefined
 
+  onMount(() => { agentLimits({ refresh: true }).then(setLimits).catch(() => setLimits([])) })
   onMount(async () => {
     if (props.current.provider !== "poe") return setBalance("")
     const b = await poeBalance()
@@ -120,6 +123,29 @@ export function UsageScreen(props: UsageProps) {
           </Show>
           <Show when={props.current.provider === "poe"}>
             <Row label="Taux points/$" value={props.rate ? `${props.rate} (saisi)` : "non saisi : /rate N pour estimer les points"} color={props.rate ? C.text : C.dim} />
+          </Show>
+        </Section>
+
+        <Section title="Limites des abonnements" icon={I.agent} color={C.detected} right="fenêtre de 5 heures et fenêtre hebdomadaire de chaque agent">
+          <Show when={limits()} fallback={<text fg={C.dim}>lecture des limites…</text>}>
+            <For each={limits()!}>
+              {(l) => (
+                <box flexDirection="column" marginBottom={1}>
+                  <text fg={C.text}><b>{l.label}</b></text>
+                  <For each={l.windows}>
+                    {(wd) => (
+                      <box flexDirection="row" height={1}>
+                        <text fg={C.muted} width={18}>{wd.label}</text>
+                        <text fg={wd.percent >= 90 ? C.error : wd.percent >= 70 ? C.warn : C.ok} width={barW() + 1}>{bar(wd.percent / 100, barW())}</text>
+                        <text fg={C.text} width={7}>{`${Math.round(wd.percent)} %`}</text>
+                        <text fg={C.dim}>{wd.resetsAt ? `remise à zéro ${untilText(wd.resetsAt)}` : ""}</text>
+                      </box>
+                    )}
+                  </For>
+                  <Show when={l.note}><text fg={l.windows.length ? C.dim : C.warn}>{l.note!}</text></Show>
+                </box>
+              )}
+            </For>
           </Show>
         </Section>
 

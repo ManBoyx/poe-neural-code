@@ -1,10 +1,11 @@
 /** Éléments de l'interface : barre latérale, fil, agents /cg, saisie, barre d'état, colonne de droite. */
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { copyText, imageFileToDataUrl, readClipboardImage, type EngineState, type MediaModel, type SessionRow, type Space } from "./api";
+import { copyText, get, imageFileToDataUrl, readClipboardImage, type AgentLimits, type EngineState, type MediaModel, type SessionRow, type Space } from "./api";
 import { chartHtml, parseChart } from "./chart";
 import { I } from "./icons";
 import { chartsIn, mediaIn, renderMarkdown } from "./markdown";
 import { CG_LABEL, msgText, type Block, type CgAgentId, type Msg, type Sub, type ThreadState } from "./thread";
+import { Limits } from "./modals";
 
 export const SPACES: { id: Space; label: string; icon: string; hint: string }[] = [
   { id: "conversation", label: "Discuter", icon: I.chat, hint: "Conversation : questions, recherches, graphiques" },
@@ -165,6 +166,7 @@ export function Sidebar(p: {
         ))}
       </div>
       <div class="side-foot">
+        <SideLimits onOpen={p.onUsage} />
         <button class="row-btn press" onClick={p.onUsage}><Ic i={I.chart} /><span class="grow">Consommation</span></button>
         <button class="row-btn press" onClick={p.onSettings}><Ic i={I.cog} /><span class="grow">Réglages</span></button>
       </div>
@@ -641,4 +643,17 @@ export function CanvasPanel(p: { html: string; streaming: boolean; edited: boole
       <p class="canvas-hint dim small">Demande une modification dans la discussion, ou retouche le code : le modèle repart de ta version.</p>
     </aside>
   );
+}
+
+/** Résumé des limites de Claude Code et Codex dans la barre latérale, relu toutes les 2 minutes. */
+function SideLimits({ onOpen }: { onOpen: () => void }) {
+  const [list, setList] = useState<AgentLimits[]>([]);
+  useEffect(() => {
+    const load = () => get<AgentLimits[]>("/api/limits").then(setList).catch(() => {});
+    load();
+    const t = setInterval(load, 120_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!list.some((l) => l.windows.length)) return null;
+  return <button class="side-limits press" onClick={onOpen} title="Limites des abonnements (détail dans Consommation)"><Limits list={list} compact /></button>;
 }

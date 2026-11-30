@@ -27,6 +27,7 @@ import { verifyPassword } from "../core/auth"
 import * as V from "../core/voice"
 import { isProtected, listProjects, needsProject, openProject, projectsRoot, PROTECT_RULE, slug } from "../core/protect"
 import { available as sandboxAvailable, sandboxFor } from "../core/sandbox"
+import { agentLimits, type AgentLimits } from "../core/limits"
 import { approveFingerprint as approveMcpFingerprint, McpManager, pendingProject, revoke as revokeMcp } from "../core/mcp"
 import { discoverPlugins, discoverSkills, loadPlugins, setTrust, skillCatalog, type PluginCommand, type PluginInfo, type Skill } from "../core/extensions"
 import { cgTurn, CG_LABEL, parsePlan, type CgAgent, type CgMode } from "../core/cg"
@@ -116,6 +117,12 @@ function systemPrompt(mode: "build" | "plan", lang: Lang, cwd: string, tools = f
 
 export function App(props: { cwd: string }) {
   const renderer = useRenderer()
+  // limites d'abonnement de Claude Code et Codex (5 h et semaine), relues toutes les 2 minutes
+  const [limits, setLimits] = createSignal<AgentLimits[]>([])
+  const refreshLimits = (refresh = false) => agentLimits({ refresh }).then(setLimits).catch(() => {})
+  refreshLimits()
+  const limitsTimer = setInterval(() => refreshLimits(true), 120_000)
+  onCleanup(() => clearInterval(limitsTimer))
   /**
    * Copie dans le presse-papiers par OSC 52 (Alacritty, kitty, foot, WezTerm…). Si OpenTUI juge le terminal
    * incompatible, la séquence est quand même envoyée : un terminal qui ne la connaît pas l'ignore.
@@ -1972,6 +1979,13 @@ export function App(props: { cwd: string }) {
         <Show when={!its().length}><text fg={C.dim}>vide · « retiens que … »</text></Show>
         <Head t="Agents" c={C.detected} />
         <For each={detected().filter((d) => d.installed)}>{(d) => <text fg={C.muted}>{`${I.ok} ${d.label}`}</text>}</For>
+        <For each={limits().filter((l) => l.windows.length)}>
+          {(l) => {
+            const top = Math.max(...l.windows.map((w) => w.percent))
+            const short = l.windows.filter((w) => w.label === "5 h" || w.label === "semaine").map((w) => `${w.label === "semaine" ? "sem." : w.label} ${Math.round(w.percent)} %`).join(" · ")
+            return <text fg={top >= 90 ? C.error : top >= 70 ? C.warn : C.muted}>{`${l.label === "Claude Code" ? "Claude" : l.label} : ${short}`.slice(0, 33)}</text>
+          }}
+        </For>
         <box flexGrow={1} />
         <text fg={sandboxOn() ? C.ok : C.warn}><b>{sandboxOn() ? `${I.ok} Sandbox active` : `${I.warn} Sandbox désactivée`}</b></text>
         <text fg={C.dim}>{sandboxAvailable().ok ? "/sandbox pour désactiver ou réactiver" : "bubblewrap absent : /sandbox"}</text>

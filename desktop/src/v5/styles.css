@@ -454,3 +454,19 @@ button.chip:hover { background: var(--fill); }
 .user-imgs img { max-width: 220px; max-height: 220px; border-radius: 12px; display: block; }
 .user-foot { opacity: 0; transition: opacity .15s; }
 .msg.user:hover .user-foot, .user-foot:focus-within { opacity: 1; }
+
+/* limites d'abonnement des agents (5 h, semaine) */
+.limits { display: flex; flex-direction: column; gap: 10px; }
+.limit-agent b { font-size: 13px; font-weight: 600; }
+.limit { display: grid; grid-template-columns: 9em 1fr 3.5em auto; align-items: center; gap: 8px; font-size: 13px; margin-top: 4px; }
+.limit .lbl { color: var(--text2); }
+.limit .track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text3) 30%, transparent); overflow: hidden; }
+.limit .track i { display: block; height: 100%; border-radius: 3px; background: var(--green, #34c759); }
+.limit.warm .track i { background: var(--orange, #ff9f0a); }
+.limit.hot .track i { background: var(--red, #ff453a); }
+.limit .pct { font-variant-numeric: tabular-nums; text-align: right; }
+.limits.compact { gap: 6px; }
+.limits.compact .limit-agent b { font-size: 12px; }
+.limits.compact .limit { grid-template-columns: 4.5em 1fr 3em; font-size: 12px; margin-top: 2px; }
+.side-limits { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 8px; color: inherit; font: inherit; cursor: pointer; }
+.side-limits:hover { background: color-mix(in srgb, var(--text3) 12%, transparent); }

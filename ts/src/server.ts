@@ -11,6 +11,7 @@ import { setKey } from "./core/secrets"
 import { verifyPassword } from "./core/auth"
 import { needsProject } from "./core/protect"
 import { available as sandboxAvailable } from "./core/sandbox"
+import { agentLimits } from "./core/limits"
 import * as V from "./core/voice"
 import { cleanImages, EngineSession, type EngineEvent, type Space } from "./engine/session"
 import { approveFingerprint, pendingProject, revoke } from "./core/mcp"
@@ -202,6 +203,7 @@ const server = Bun.serve({
         S.mcp.start(S.cwd, () => broadcast({ type: "state" }))
         return json({ ok: true, revoked: gone })
       }
+      if (p === "/api/limits") return json(await agentLimits({ refresh: u.searchParams.get("refresh") === "1" }))
       if (p === "/api/usage") {
         const per = [["aujourd'hui", dayStart()], ["cette semaine", weekStart()], ["ce mois", monthStart()], ["depuis le début", 0]] as const
         const bal = S.st.current?.provider === "poe" || S.keyState.poe === "ok" ? await poeBalance() : null
@@ -211,6 +213,7 @@ const server = Bun.serve({
           daily: usageBudget.daily(30),
           envelopes: usageBudget.envelopes().map((e) => usageBudget.status(e)),
           poe: bal && bal.ok ? { points: bal.points, usd: bal.usd } : null,
+          limits: await agentLimits({ refresh: true }),
         })
       }
       if (p === "/api/voice/status") {

@@ -175,4 +175,14 @@ export interface Usage {
   daily: { day: number; tokens: number; requests: number }[];
   envelopes: { envelope: { name: string; tokenLimit: number | null; amountPoints: number | null }; spentPoints: number; spentTokens: number; remainingPoints: number | null; remainingTokens: number | null }[];
   poe: { points: number; usd?: number } | null;
+  limits?: AgentLimits[];
+}
+
+/** Limites d'abonnement d'un agent (Claude Code, Codex) : fenêtre de 5 h et fenêtre hebdomadaire. */
+export interface AgentLimits {
+  agent: string;
+  label: string;
+  windows: { label: string; percent: number; resetsAt?: number }[];
+  at?: number;
+  note?: string;
 }

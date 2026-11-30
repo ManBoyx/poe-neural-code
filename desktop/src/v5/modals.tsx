@@ -1,7 +1,7 @@
 /** Fenêtres : choix du modèle, réglages, consommation, projet, autorisation, sous-agent, image en grand. */
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { get, post, type Choice, type EngineState, type ModelsPayload, type Usage } from "./api";
+import { get, post, type AgentLimits, type Choice, type EngineState, type ModelsPayload, type Usage } from "./api";
 import { usageBars } from "./chart";
 import { I } from "./icons";
 import { renderMarkdown } from "./markdown";
@@ -287,6 +287,7 @@ export function UsageView({ onClose }: { onClose: () => void }) {
           <div class="tiles">{u.periods.map((p) => (
             <div class="tile"><span class="lbl">{p.label}</span><b>{nf.format(p.tokens)}</b><span class="dim">tokens · {p.requests} requête(s){p.usd ? ` · ≈ ${nf.format(p.usd)} $` : ""}</span></div>
           ))}{u.poe && <div class="tile accent"><span class="lbl">Solde Poe</span><b>{nf.format(u.poe.points)}</b><span class="dim">points</span></div>}</div>
+          {u.limits && u.limits.length > 0 && <><h3>Limites des abonnements</h3><Limits list={u.limits} /></>}
           <h3>30 derniers jours</h3>
           <div class="md" dangerouslySetInnerHTML={{ __html: renderMarkdown("```chart\n" + JSON.stringify({ type: "bar", labels: u.daily.map((d) => new Date(d.day * 1000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })), series: [{ name: "tokens", data: u.daily.map((d) => d.tokens) }], unit: "tokens" }) + "\n```") }} />
           <h3>Par modèle (ce mois)</h3>
@@ -299,6 +300,33 @@ export function UsageView({ onClose }: { onClose: () => void }) {
   );
 }
 void usageBars;
+
+/** Fenêtre de 5 heures et fenêtre hebdomadaire de Claude Code et Codex : barre, pourcentage écrit, remise à zéro. */
+export function Limits({ list, compact }: { list: AgentLimits[]; compact?: boolean }) {
+  const until = (ms?: number) => {
+    if (!ms) return "";
+    const m = Math.max(0, Math.round((ms - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+    return d ? `dans ${d} j ${h} h` : h ? `dans ${h} h ${String(m % 60).padStart(2, "0")}` : `dans ${m % 60} min`;
+  };
+  return (
+    <div class={`limits ${compact ? "compact" : ""}`}>
+      {list.filter((l) => !compact || l.windows.length).map((l) => (
+        <div class="limit-agent">
+          <b>{l.label}</b>
+          {l.windows.filter((w) => !compact || w.label === "5 h" || w.label === "semaine").map((w) => (
+            <div class={`limit ${w.percent >= 90 ? "hot" : w.percent >= 70 ? "warm" : ""}`} title={w.resetsAt ? `Remise à zéro ${until(w.resetsAt)}` : undefined}>
+              <span class="lbl">{w.label}</span>
+              <span class="track"><i style={{ width: `${Math.min(100, w.percent)}%` }} /></span>
+              <span class="pct">{Math.round(w.percent)} %</span>
+              {!compact && <span class="dim">{w.resetsAt ? `remise à zéro ${until(w.resetsAt)}` : ""}</span>}
+            </div>
+          ))}
+          {!compact && l.note && <p class="dim small">{l.note}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 // ------------------------------------------------------------------ projet
 export function ProjectChooser({ st, propose, onClose, onDone, toast }: { st: EngineState; propose?: string; onClose: () => void; onDone: () => void; toast: (t: string, l?: string) => void }) {
