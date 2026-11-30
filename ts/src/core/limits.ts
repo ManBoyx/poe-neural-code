@@ -7,7 +7,7 @@
  *   jeton de connexion de Claude Code. Le jeton n'est envoyé qu'à api.anthropic.com et n'est jamais affiché,
  *   enregistré ni journalisé ; s'il a expiré, Eclipse le dit (relancer Claude Code le renouvelle).
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { home } from "./paths"
 
@@ -58,18 +58,33 @@ export function codexLimitsFromLog(text: string): { windows: LimitWindow[]; at?:
   return null
 }
 
-/** Journaux de Codex du plus récent au plus ancien (dossiers année/mois/jour), 40 au plus. */
+/**
+ * Journaux de Codex des 14 derniers dossiers de jour, du plus récemment ÉCRIT au plus ancien (une session reprise
+ * écrit dans le dossier du jour où elle a commencé), 60 au plus.
+ */
 function codexLogs(root: string): string[] {
-  const out: string[] = []
   const desc = (d: string) => { try { return readdirSync(d).sort().reverse() } catch { return [] } }
-  for (const y of desc(root)) for (const m of desc(join(root, y))) for (const d of desc(join(root, y, m))) {
-    const dir = join(root, y, m, d)
-    const files = desc(dir).filter((f) => f.endsWith(".jsonl")).map((f) => join(dir, f))
-    files.sort((a, b) => { try { return statSync(b).mtimeMs - statSync(a).mtimeMs } catch { return 0 } })
-    out.push(...files)
-    if (out.length >= 40) return out.slice(0, 40)
+  const days: string[] = []
+  for (const y of desc(root)) for (const m of desc(join(root, y))) for (const d of desc(join(root, y, m))) if (days.length < 14) days.push(join(root, y, m, d))
+  const files: { f: string; t: number }[] = []
+  for (const dir of days) for (const f of desc(dir)) {
+    if (!f.endsWith(".jsonl")) continue
+    try { files.push({ f: join(dir, f), t: statSync(join(dir, f)).mtimeMs }) } catch {}
   }
-  return out
+  return files.sort((a, b) => b.t - a.t).slice(0, 60).map((x) => x.f)
+}
+
+/** Fin d'un fichier (4 Mo au plus), lue sans charger le reste. */
+function tail(f: string, max = 4_000_000): string {
+  const fd = openSync(f, "r")
+  try {
+    const size = fstatSync(fd).size
+    const n = Math.min(size, max)
+    const buf = Buffer.alloc(n)
+    readSync(fd, buf, 0, n, size - n)
+    const s = buf.toString("utf8")
+    return n < size ? s.slice(s.indexOf("\n") + 1) : s // ligne coupée au début : ignorée
+  } finally { closeSync(fd) }
 }
 
 export function codexLimits(codexHome = process.env.CODEX_HOME || join(home(), ".codex")): AgentLimits {
@@ -78,11 +93,7 @@ export function codexLimits(codexHome = process.env.CODEX_HOME || join(home(), "
   if (!existsSync(root)) return { ...base, note: "aucune utilisation de Codex trouvée" }
   for (const f of codexLogs(root)) {
     let text: string
-    try {
-      const st = statSync(f)
-      // seulement la fin des gros journaux : le dernier relevé y est
-      text = st.size > 4_000_000 ? readFileSync(f, "utf8").slice(-4_000_000) : readFileSync(f, "utf8")
-    } catch { continue }
+    try { text = tail(f) } catch { continue }
     const r = codexLimitsFromLog(text)
     if (r) return { ...base, windows: r.windows, at: r.at, note: "relevé à la dernière utilisation de Codex" }
   }

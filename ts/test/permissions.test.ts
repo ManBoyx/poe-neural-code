@@ -19,6 +19,11 @@ test("bypass total gardé d'un lancement à l'autre (fichier à part), jamais sa
       expect(p.mode).toBe("bypass-total")
       expect(p.bypassVerified).toBe(true)
     }
+    if (process.platform === "linux") {
+      p.setMode("demander") // quitter le bypass total retire la vérification
+      expect(p.bypassVerified).toBe(false)
+      expect(() => p.setMode("bypass-total")).toThrow()
+    }
     saveBypassTotal(false)
     expect(existsSync(bypassFile())).toBe(false)
     expect(restoreBypassTotal(new Permissions(async () => "deny"), true)).toBe(false)

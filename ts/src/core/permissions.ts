@@ -59,6 +59,8 @@ export class Permissions {
     // sans bubblewrap, rien n'enferme les commandes dans le projet ni ne protège les fichiers d'Eclipse : pas de bypass
     if ((m === "bypass" || m === "bypass-total") && process.platform === "linux" && !sandboxAvailable().ok)
       throw new Error("le bypass exige bubblewrap (paquet bubblewrap) : sans lui, rien ne protège le projet ni les fichiers d'Eclipse")
+    // quitter le bypass total retire aussi la vérification : le réactiver redemande le mot de passe (même instance)
+    if (this.mode === "bypass-total" && m !== "bypass-total") this.bypassVerified = false
     this.mode = m
   }
 
@@ -92,6 +94,7 @@ export const bypassFile = () => join(dataDir(), "bypass-total")
 /** Enregistre (ou retire) le bypass total permanent. Lève une erreur si le disque refuse : rien n'est alors changé. */
 export function saveBypassTotal(on: boolean): void {
   const f = bypassFile()
+  if (on && process.platform !== "linux") return // hors Linux (pas de bubblewrap) : jamais gardé
   if (on) {
     mkdirSync(dataDir(), { recursive: true })
     writeFileSync(f, "bypass total activé après vérification du mot de passe\n", { mode: 0o600 })

@@ -276,7 +276,11 @@ function VoiceSettings({ toast }: { toast: (t: string, l?: string) => void }) {
 export function UsageView({ onClose }: { onClose: () => void }) {
   const [u, setU] = useState<Usage | null>(null);
   const [err, setErr] = useState("");
-  useEffect(() => { get<Usage>("/api/usage").then(setU).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => {
+    get<Usage>("/api/usage").then(setU).catch((e) => setErr(e.message));
+    // limites relues pour de bon à l'ouverture de la fenêtre (le compteur, lui, se met à jour sans appel à Anthropic)
+    get<AgentLimits[]>("/api/limits?refresh=1").then((l) => setU((cur) => (cur ? { ...cur, limits: l } : cur))).catch(() => {});
+  }, []);
   const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
   return (
     <Modal title="Consommation" onClose={onClose} wide>

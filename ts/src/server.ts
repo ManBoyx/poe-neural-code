@@ -213,7 +213,7 @@ const server = Bun.serve({
           daily: usageBudget.daily(30),
           envelopes: usageBudget.envelopes().map((e) => usageBudget.status(e)),
           poe: bal && bal.ok ? { points: bal.points, usd: bal.usd } : null,
-          limits: await agentLimits({ refresh: true }),
+          limits: await agentLimits(),
         })
       }
       if (p === "/api/voice/status") {
