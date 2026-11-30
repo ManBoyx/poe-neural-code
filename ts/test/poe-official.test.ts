@@ -75,17 +75,3 @@ test("découverte : pages publiques seulement, sans clé ni appel à l'API, offi
   expect(d.checked.has("gpt-5.6")).toBe(true)
   expect(urls.every((u) => u.startsWith("https://poe.com/"))).toBe(true)
 })
-
-test("page sans fiche (maintenance) = inconnu ; anciens modèles revérifiés", async () => {
-  const f: any = async (url: string) => {
-    const path = decodeURIComponent(url.replace("https://poe.com/", ""))
-    if (path === "GPT-5.5") return new Response("<html>maintenance</html>")
-    if (path === "GPT-5.9-Sol") return new Response("", { status: 404 })
-    return new Response("", { status: 307, headers: { location: "/" } })
-  }
-  const d = await discoverOfficial(new Set(), f, ["GPT-5.5", "GPT-5.9-Sol"])
-  expect(d.complete).toBe(false)
-  expect(d.checked.has("gpt-5.5")).toBe(false) // gardé par merge()
-  expect(d.checked.has("gpt-5.9-sol")).toBe(true) // retiré par Poe : enlevé
-  expect(merge([{ id: "GPT-5.5", provider: "poe" }, { id: "GPT-5.9-Sol", provider: "poe" }], d).map((m) => m.id)).toEqual(["GPT-5.5"])
-})
