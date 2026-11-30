@@ -1,3 +1,6 @@
+import { existsSync, lstatSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import { dataDir } from "./paths"
 /**
  * Permissions des outils. Modes :
  *  - « demander »      : lecture libre dans le projet ; écriture et commandes confirmées une par une ;
@@ -79,14 +82,26 @@ export class Permissions {
 }
 
 /**
- * Bypass total gardé d'un lancement à l'autre : le mot de passe a été vérifié une fois, à l'activation. Le réglage vit
- * dans les fichiers d'Eclipse, que ni les modèles ni les agents ne peuvent modifier. Sans bubblewrap, le bypass reste
- * refusé (comme à l'activation).
+ * Bypass total gardé d'un lancement à l'autre. Le réglage est un fichier à part dans les données d'Eclipse (pas une
+ * préférence : /api/prefs et une autre instance restée ouverte ne peuvent ni le créer ni le recréer) ; il n'est écrit
+ * qu'après la vérification du mot de passe par le système, et supprimé par tout autre mode. Les modèles et agents ne
+ * peuvent pas toucher aux fichiers d'Eclipse. Linux seulement, et jamais sans bubblewrap.
  */
-export function restoreBypassTotal(perms: Permissions, saved: boolean | undefined, bwrapOk: boolean): boolean {
-  if (!saved || (process.platform === "linux" && !bwrapOk)) return false
+export const bypassFile = () => join(dataDir(), "bypass-total")
+
+/** Enregistre (ou retire) le bypass total permanent. Lève une erreur si le disque refuse : rien n'est alors changé. */
+export function saveBypassTotal(on: boolean): void {
+  const f = bypassFile()
+  if (on) {
+    mkdirSync(dataDir(), { recursive: true })
+    writeFileSync(f, "bypass total activé après vérification du mot de passe\n", { mode: 0o600 })
+  } else if (existsSync(f)) unlinkSync(f)
+}
+
+export function restoreBypassTotal(perms: Permissions, bwrapOk: boolean): boolean {
+  if (process.platform !== "linux" || !bwrapOk) return false
+  try { if (!lstatSync(bypassFile()).isFile()) return false } catch { return false }
   perms.bypassVerified = true
   perms.setMode("bypass-total")
   return true
 }
-

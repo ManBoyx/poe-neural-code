@@ -19,7 +19,7 @@ import { levelValue } from "../core/effort"
 import { discoverSkills, skillCatalog, type Skill } from "../core/extensions"
 import { McpManager } from "../core/mcp"
 import { estimateTokens, Memory, rememberRequest } from "../core/memory"
-import { Permissions, restoreBypassTotal, type Decision, type PermMode, type Request } from "../core/permissions"
+import { Permissions, restoreBypassTotal, saveBypassTotal, type Decision, type PermMode, type Request } from "../core/permissions"
 import { isProtected, listProjects, needsProject, openProject, PROTECT_RULE, projectsRoot, slug } from "../core/protect"
 import { catalog, keyFor, provider, PROVIDERS, verifyKey, type ModelInfo, modelCategory, type ModelCategory } from "../core/providers"
 import { agentModels, agentPowerFor, runAgent, type Power } from "../core/agents"
@@ -161,7 +161,7 @@ export class EngineSession {
       this.permWaiters.set(id, res)
       this.emit({ type: "perm", id, req })
     }))
-    restoreBypassTotal(this.perms, this.st.prefs.bypassTotal, sandboxAvailable().ok)
+    restoreBypassTotal(this.perms, sandboxAvailable().ok)
   }
 
   async init(): Promise<void> {
@@ -233,9 +233,10 @@ export class EngineSession {
   }
 
   setPerm(m: PermMode): void {
+    // bypass total : gardé aux prochains lancements ; tout autre mode l'arrête pour de bon (fichier écrit AVANT le
+    // changement de mode : si le disque refuse, rien ne change)
+    saveBypassTotal(m === "bypass-total")
     this.perms.setMode(m)
-    // bypass total : gardé aux prochains lancements ; tout autre mode l'arrête pour de bon
-    if (!!this.st.prefs.bypassTotal !== (m === "bypass-total")) this.savePrefs({ bypassTotal: m === "bypass-total" })
     this.emit({ type: "state" })
   }
 

@@ -167,7 +167,7 @@ const server = Bun.serve({
           if (!r.ok) return json({ ok: false, message: `Bypass refusé : ${r.reason}` })
           S.perms.bypassVerified = true
         }
-        S.setPerm(b.mode)
+        try { S.setPerm(b.mode) } catch (e) { return json({ ok: false, message: `Permissions inchangées : ${(e as Error).message}` }) }
         return json({ ok: true, state: S.state() })
       }
       if (p === "/api/prefs") return (S.savePrefs(await body()), json(S.state()))

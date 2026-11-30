@@ -20,7 +20,7 @@ import { Budget, estimateUsd } from "../core/budget"
 import { UsageScreen } from "./UsageScreen"
 import { TextPrompt } from "./TextPrompt"
 import { PermissionPrompt, revealHidden } from "./PermissionPrompt"
-import { Permissions, PERM_LABEL, restoreBypassTotal, type Decision, type PermMode, type Request } from "../core/permissions"
+import { Permissions, PERM_LABEL, restoreBypassTotal, saveBypassTotal, type Decision, type PermMode, type Request } from "../core/permissions"
 import { openAiTools, READ_ONLY_TOOLS, runTool, summarize, type Todo, type ToolEnv } from "../core/tools"
 import { Snapshots } from "../core/snapshots"
 import { verifyPassword } from "../core/auth"
@@ -159,7 +159,7 @@ export function App(props: { cwd: string }) {
   let prompt: TextareaRenderable | undefined
   let threadScroll: any
   const perms = new Permissions((req) => new Promise<Decision>((res) => later({ type: "perm", req, resolve: res })))
-  const [permMode, setPermMode] = createSignal<PermMode>(restoreBypassTotal(perms, st().prefs.bypassTotal, sandboxAvailable().ok) ? "bypass-total" : "demander")
+  const [permMode, setPermMode] = createSignal<PermMode>(restoreBypassTotal(perms, sandboxAvailable().ok) ? "bypass-total" : "demander")
   const [extraDirs, setExtraDirs] = createSignal<string[]>([])
   const [todos, setTodos] = createStore<Todo[]>([])
   const todoList: Todo[] = []
@@ -1476,9 +1476,9 @@ export function App(props: { cwd: string }) {
             if (!r.ok) return note(`Bypass refusé : ${r.reason}.`, "error")
             perms.bypassVerified = true
           }
+          try { saveBypassTotal(m === "bypass-total") } catch (e) { return note(`Permissions inchangées : enregistrement impossible (${(e as Error).message}).`, "error") }
           perms.setMode(m as PermMode)
           setPermMode(m as PermMode)
-          if (!!st().prefs.bypassTotal !== (m === "bypass-total")) updatePrefs({ bypassTotal: m === "bypass-total" })
           const until = m === "bypass-total" ? " (gardé aux prochains lancements ; /bypass off pour l'arrêter)" : m === "bypass" ? " (jusqu'à la fermeture d'Eclipse)" : ""
           note(`Permissions : ${m} — ${PERM_LABEL[m as PermMode]}${until}`, m.startsWith("bypass") ? "warn" : "info")
         }
