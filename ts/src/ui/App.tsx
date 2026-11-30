@@ -7,7 +7,8 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { tmpdir } from "node:os"
 import { join, resolve as resolvePath } from "node:path"
 import { detect, type Detected } from "../core/detect"
-import { catalog, keyFor, officialReady, provider, PROVIDERS, verifyKey, withOfficial, type ModelInfo } from "../core/providers"
+import { catalog, keyFor, provider, PROVIDERS, verifyKey, type ModelInfo } from "../core/providers"
+import { officialReady } from "../core/poe-official"
 import { run as secretRun, setKey, SERVICE, storageName } from "../core/secrets"
 import { streamChat, type Msg } from "../core/chat"
 import { choose, load, save, type Choice, type State } from "../core/store"
@@ -389,7 +390,8 @@ export function App(props: { cwd: string }) {
     setStatus(id, r.ok ? { key, keyNote, models: r.models, loading: false, error: undefined } : { key, keyNote, loading: false, error: r.reason })
     // Poe : modèles officiels récents encore en cours de recherche sur poe.com, ajoutés dès qu'ils arrivent
     if (id === "poe" && r.ok) officialReady()?.then(async () => {
-      setStatus(id, { models: await withOfficial(r.models) })
+      const r2 = await catalog(p, { refresh: true })
+      if (r2.ok) setStatus(id, { models: r2.models })
     })
   }
 

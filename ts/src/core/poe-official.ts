@@ -179,9 +179,7 @@ export async function discoverOfficial(known: Set<string>, f: Fetch = fetch, pre
   const profiles = await pool(OFFICIAL_CREATORS, 4, async (c) => {
     const p = await page(f, "profile/" + c)
     if (p.state === "fail") complete = false
-    const hs = p.state === "ok" ? profileHandles(p.html, c) : []
-    if (p.state === "ok" && !hs.length) complete = false // profil sans aucun bot (maintenance…) : à refaire
-    return hs
+    return p.state === "ok" ? profileHandles(p.html, c) : []
   })
   const seen = [...new Set(profiles.flat())]
   const lower = new Set(seen.map((h) => h.toLowerCase()))
