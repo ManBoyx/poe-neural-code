@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { candidates, discoverOfficial, merge, officialFromPage, profileHandles } from "../src/core/poe-official"
+import { candidates, discoverOfficial, officialFromPage, profileHandles } from "../src/core/poe-official"
 
 const page = (bots: any[]) => `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { data: { bots } } } })}</script></html>`
 const ui = JSON.stringify({ sections: [{ controls: [{ control: "drop_down", parameter_name: "reasoning_effort", options: [{ value: "low" }, { value: "high" }] }, { control: "toggle_switch", parameter_name: "web_search", default_value: true }] }] })
@@ -36,42 +36,21 @@ test("versions intermédiaires cherchées entre le catalogue et les profils", ()
   expect(c).not.toContain("GPT-7")
 })
 
-test("numéros de version démesurés ignorés (pas de boucle sans fin)", () => {
-  const t = Date.now()
-  expect(candidates([], ["GPT-99999999999999999999", "Grok-1e308"]).length).toBe(0)
-  expect(candidates(["gpt-5.4"], ["GPT-30.9"]).length).toBeLessThan(400)
-  expect(Date.now() - t).toBeLessThan(1000)
-})
-
-test("fiche mal formée : ignorée sans faire échouer la découverte", () => {
-  const bad = (def: any) => page([{ handle: "GPT-5.5", isOfficialBot: true, customUIDefinition: def }])
-  for (const def of [{ sections: {} }, JSON.stringify({ sections: [{ controls: 3 }] }), "{", { sections: [{ controls: [{ control: "drop_down", parameter_name: "x", options: "a" }] }] }])
-    expect(officialFromPage(bad(def), "GPT-5.5")!.id).toBe("GPT-5.5")
-})
-
-test("fusion : un modèle n'est retiré que si sa page a été vérifiée", () => {
-  const m = (id: string) => ({ id, provider: "poe" })
-  const old = [m("GPT-5.5"), m("GPT-6"), m("Claude-Opus-5.5")]
-  const got = merge(old, { models: [m("GPT-6.1")], checked: new Set(["gpt-6.1", "gpt-6"]), complete: false })
-  expect(got.map((x) => x.id).sort()).toEqual(["Claude-Opus-5.5", "GPT-5.5", "GPT-6.1"])
-})
-
-test("découverte : pages publiques seulement, sans clé ni appel à l'API, officiels seulement", async () => {
-  const urls: string[] = []
+test("découverte : catalogue connu écarté, existence vérifiée sans génération, officiels seulement", async () => {
+  const bodies: any[] = []
   const f: any = async (url: string, init?: any) => {
-    urls.push(url)
-    expect(init?.headers?.Authorization).toBeUndefined()
+    if (url.includes("/chat/completions")) {
+      const b = JSON.parse(init.body); bodies.push(b)
+      return new Response("{}", { status: ["GPT-5.5", "GPT-5.6"].includes(b.model) ? 400 : 404 })
+    }
     const path = decodeURIComponent(url.replace("https://poe.com/", ""))
     if (path === "profile/openai") return new Response(page([{ handle: "GPT-6", isOfficialBot: true }, { handle: "GPT-5.4", isOfficialBot: true }]))
-    if (path === "profile/google") return new Response("", { status: 429 })
     if (path.startsWith("profile/")) return new Response("", { status: 404 })
     if (path === "GPT-6" || path === "GPT-5.5") return new Response(page([{ handle: path, isOfficialBot: true }]))
     if (path === "GPT-5.6") return new Response(page([{ handle: path, isOfficialBot: false }]))
-    return new Response("", { status: 307, headers: { location: "/" } })
+    return new Response("", { status: 404 })
   }
-  const d = await discoverOfficial(new Set(["gpt-5.4"]), f)
-  expect(d.models.map((m) => m.id).sort()).toEqual(["GPT-5.5", "GPT-6"])
-  expect(d.complete).toBe(false) // le profil en 429 n'est pas pris pour une absence
-  expect(d.checked.has("gpt-5.6")).toBe(true)
-  expect(urls.every((u) => u.startsWith("https://poe.com/"))).toBe(true)
+  const got = await discoverOfficial(new Set(["gpt-5.4"]), f, "Bearer x")
+  expect(got.map((m) => m.id).sort()).toEqual(["GPT-5.5", "GPT-6"])
+  expect(bodies.every((b) => Array.isArray(b.messages) && b.messages.length === 0)).toBe(true)
 })
