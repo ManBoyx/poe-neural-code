@@ -77,3 +77,16 @@ export class Permissions {
     return done(d, d !== "deny")
   }
 }
+
+/**
+ * Bypass total gardé d'un lancement à l'autre : le mot de passe a été vérifié une fois, à l'activation. Le réglage vit
+ * dans les fichiers d'Eclipse, que ni les modèles ni les agents ne peuvent modifier. Sans bubblewrap, le bypass reste
+ * refusé (comme à l'activation).
+ */
+export function restoreBypassTotal(perms: Permissions, saved: boolean | undefined, bwrapOk: boolean): boolean {
+  if (!saved || (process.platform === "linux" && !bwrapOk)) return false
+  perms.bypassVerified = true
+  perms.setMode("bypass-total")
+  return true
+}
+

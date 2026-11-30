@@ -1,5 +1,5 @@
 /** Interface d'Eclipse, disposition façon OpenCode : accueil centré, fil de discussion, zone de saisie, barre du bas. */
-import { batch, createEffect, createMemo, createSignal, For, on, onMount, Show } from "solid-js"
+import { batch, createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js"
 import { createStore, produce } from "solid-js/store"
 import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/solid"
 import { SyntaxStyle, type TextareaRenderable } from "@opentui/core"
@@ -20,7 +20,7 @@ import { Budget, estimateUsd } from "../core/budget"
 import { UsageScreen } from "./UsageScreen"
 import { TextPrompt } from "./TextPrompt"
 import { PermissionPrompt, revealHidden } from "./PermissionPrompt"
-import { Permissions, PERM_LABEL, type Decision, type PermMode, type Request } from "../core/permissions"
+import { Permissions, PERM_LABEL, restoreBypassTotal, type Decision, type PermMode, type Request } from "../core/permissions"
 import { openAiTools, READ_ONLY_TOOLS, runTool, summarize, type Todo, type ToolEnv } from "../core/tools"
 import { Snapshots } from "../core/snapshots"
 import { verifyPassword } from "../core/auth"
@@ -116,6 +116,21 @@ function systemPrompt(mode: "build" | "plan", lang: Lang, cwd: string, tools = f
 
 export function App(props: { cwd: string }) {
   const renderer = useRenderer()
+  /**
+   * Copie dans le presse-papiers par OSC 52 (Alacritty, kitty, foot, WezTerm…). Si OpenTUI juge le terminal
+   * incompatible, la séquence est quand même envoyée : un terminal qui ne la connaît pas l'ignore.
+   */
+  const toClipboard = (text: string): boolean => {
+    if (renderer.copyToClipboardOSC52(text)) return true
+    try { process.stdout.write(`\x1b]52;c;${Buffer.from(text, "utf8").toString("base64")}\x07`); return true } catch { return false }
+  }
+  // Eclipse capte la souris : le terminal ne copie plus tout seul ; le texte sélectionné est donc copié ici
+  const onSelect = (sel: any) => {
+    const t = typeof sel?.getSelectedText === "function" ? String(sel.getSelectedText()) : ""
+    if (t.trim()) flash(toClipboard(t) ? "Sélection copiée" : "Copie refusée par le terminal")
+  }
+  renderer.on("selection", onSelect)
+  onCleanup(() => renderer.off("selection", onSelect))
   const dims = useTerminalDimensions()
 
   const [st, setSt] = createSignal<State>(load())
@@ -144,7 +159,7 @@ export function App(props: { cwd: string }) {
   let prompt: TextareaRenderable | undefined
   let threadScroll: any
   const perms = new Permissions((req) => new Promise<Decision>((res) => later({ type: "perm", req, resolve: res })))
-  const [permMode, setPermMode] = createSignal<PermMode>("demander")
+  const [permMode, setPermMode] = createSignal<PermMode>(restoreBypassTotal(perms, st().prefs.bypassTotal, sandboxAvailable().ok) ? "bypass-total" : "demander")
   const [extraDirs, setExtraDirs] = createSignal<string[]>([])
   const [todos, setTodos] = createStore<Todo[]>([])
   const todoList: Todo[] = []
@@ -1181,7 +1196,7 @@ export function App(props: { cwd: string }) {
       case "copy": {
         const a = lastAnswer()
         if (!a) return note("Aucune réponse à copier.", "warn")
-        return flash(renderer.copyToClipboardOSC52(a) ? "Réponse copiée (presse-papiers du terminal)" : "Copie refusée par le terminal (OSC 52)")
+        return flash(toClipboard(a) ? "Réponse copiée (presse-papiers du terminal)" : "Copie refusée par le terminal (OSC 52)")
       }
       case "agents":
       case "mode": {
@@ -1463,7 +1478,9 @@ export function App(props: { cwd: string }) {
           }
           perms.setMode(m as PermMode)
           setPermMode(m as PermMode)
-          note(`Permissions : ${m} — ${PERM_LABEL[m as PermMode]}${m.startsWith("bypass") ? " (jusqu'à la fermeture d'Eclipse)" : ""}`, m.startsWith("bypass") ? "warn" : "info")
+          if (!!st().prefs.bypassTotal !== (m === "bypass-total")) updatePrefs({ bypassTotal: m === "bypass-total" })
+          const until = m === "bypass-total" ? " (gardé aux prochains lancements ; /bypass off pour l'arrêter)" : m === "bypass" ? " (jusqu'à la fermeture d'Eclipse)" : ""
+          note(`Permissions : ${m} — ${PERM_LABEL[m as PermMode]}${until}`, m.startsWith("bypass") ? "warn" : "info")
         }
         const alias: Record<string, string> = { ask: "demander", edits: "modifications", readonly: "lecture", plan: "lecture", all: "bypass-total", total: "bypass-total" }
         const a = alias[arg] ?? arg
