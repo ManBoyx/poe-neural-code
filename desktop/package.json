@@ -16,7 +16,7 @@
     "@tauri-apps/plugin-opener": "2.7.3",
     "@tauri-apps/plugin-process": "2.4.0",
     "@tauri-apps/plugin-updater": "2.14.1",
-    "dompurify": "^3.4.18",
+    "dompurify": "^3.5.1",
     "highlight.js": "^11.12.0",
     "marked": "^18.2.0",
     "preact": "^10.29.8"
