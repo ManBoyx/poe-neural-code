@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eclipse, agent de code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion sobre : la page d'un outil pour développeurs, précise et calme
+   IDEA une éclipse totale vue depuis un terminal : le disque noir, la couronne blanche, les protubérances rouges
+   PICTURE grande éclipse dessinée (rayons de couronne générés) avec une fenêtre de terminal Eclipse posée devant
+   COLOUR nuit #0c1015, couronne #f3efe6, protubérance #ff4f5e, gris d'ombre #8b96a3 ; même palette dans les deux thèmes
+   TYPE Instrument Sans 700 pour les titres, IBM Plex Sans pour le texte, JetBrains Mono pour le terminal
+   LAYOUT titre et installation en haut sur deux colonnes, scène pleine largeur dessous ; téléphone : titre, scène, installation */
+:root{color-scheme:dark;--bg:#0c1015;--bg2:#131920;--line:#253039;--ink:#f3efe6;--mute:#a3adb8;--red:#ff4f5e;--term:#080b0f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--ink)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:4px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding-block:18px}
+nav .brand{font:700 20px "Instrument Sans",sans-serif;text-decoration:none;display:flex;gap:10px;align-items:center;margin-right:auto}
+nav .brand i{width:22px;height:22px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 2px var(--ink),0 0 14px 3px rgba(243,239,230,.55)}
+nav a.l{color:var(--mute);text-decoration:none;padding:10px 0}
+nav a.l:hover{color:var(--ink)}
+h1,h2,h3{font-family:"Instrument Sans",sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(38px,5.4vw,64px);text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,40px);text-wrap:balance;margin-bottom:14px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:66ch}
+.mute{color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:28px 56px;align-items:end;padding-top:12px}
+.lead{font-size:18px;color:var(--mute)}
+.cmd{display:flex;align-items:center;gap:10px;background:var(--term);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 16px;margin-top:16px}
+.cmd code{font:14px/1.5 "JetBrains Mono",monospace;overflow-wrap:anywhere;flex:1}
+.cmd code b{color:var(--red);font-weight:400}
+button{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;flex:none}
+button:hover{background:#fff}
+button:active{transform:translateY(1px)}
+.small{font-size:14px;color:var(--mute);margin-top:10px}
+.stage{position:relative;height:clamp(420px,46vw,560px);margin-top:28px}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.term{position:absolute;left:0;bottom:6%;width:min(620px,64%);background:var(--term);border:1px solid var(--line);border-radius:12px;box-shadow:0 30px 60px -20px rgba(0,0,0,.8);font:13.5px/1.65 "JetBrains Mono",monospace;overflow:hidden}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#2c3640}
+.term pre{margin:0;padding:14px 16px 16px;overflow-x:auto;white-space:pre}
+.st{display:block;background:#1a222b;color:var(--mute);margin:0 -16px 10px;padding:3px 16px}
+.u{color:var(--ink);font-weight:600}.r{color:var(--red)}.g{color:#7fd3a0}.d{color:#6b7782}
+.tag{position:absolute;right:0;bottom:0;font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:28px}
+.grid>div{background:var(--bg);padding:24px 22px}
+.grid p{color:var(--mute);margin:0;font-size:15.5px}
+.grid svg{width:34px;height:34px;margin-bottom:12px;stroke:var(--ink);fill:none;stroke-width:1.6}
+.alt{background:var(--bg2);border-block:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 56px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td code,p code,li code{font:13.5px "JetBrains Mono",monospace;background:#1d252e;padding:1px 6px;border-radius:5px;white-space:nowrap}
+.ok{color:#7fd3a0;white-space:nowrap}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 22px 26px}
+.tl li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--bg2);box-shadow:0 0 0 2px var(--ink)}
+.tl li:first-child::before{background:var(--red);box-shadow:0 0 0 2px var(--red),0 0 12px var(--red)}
+.tl b{font-family:"Instrument Sans",sans-serif;font-size:19px}
+.tl span{color:var(--mute);margin-left:8px;white-space:nowrap}
+.tl p{margin:4px 0 0;color:var(--mute)}
+.end{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:center}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:900px){.top,.two{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.term{width:min(600px,86%)}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.stage{height:auto;padding-top:62%}.term{position:relative;width:100%;bottom:auto;margin-top:-18%}.tag{position:static;display:block;margin-top:8px}.end{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:8px 8px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 10px}.stack td::before{content:attr(data-l);color:var(--mute)}}
+@media(prefers-reduced-motion:no-preference){.rays{animation:breathe 9s ease-in-out infinite;transform-origin:center;transform-box:fill-box}}
+@keyframes breathe{50%{opacity:.75;transform:scale(1.025)}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-block:0">
+  <div class="wrap">
+    <nav aria-label="Sections">
+      <a class="brand" href="#top"><i aria-hidden="true"></i>Eclipse</a>
+      <a class="l" href="#fonctions">Fonctions</a>
+      <a class="l" href="#securite">Sécurité</a>
+      <a class="l" href="#gratuit">Modèles gratuits</a>
+      <a class="l" href="#versions">Versions</a>
+      <a class="l" href="#installer">Installer</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<section class="band" style="padding-top:8px">
+  <div class="wrap">
+    <div class="top">
+      <h1>Un agent de programmation dans ton terminal, qui garde la mémoire de tes projets.</h1>
+      <div>
+        <p class="lead">Eclipse travaille avec Poe, Claude Code et Codex, suit ta consommation et enferme ses commandes dans une sandbox. Un seul exécutable, rien à installer à côté.</p>
+        <div class="cmd"><code id="inst">curl -fsSL https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.sh <b>|</b> sh</code><button type="button" data-copy="inst">Copier</button></div>
+        <p class="small">Linux x86-64 · installe <code>~/.local/bin/Eclipse</code> après vérification de l'empreinte SHA-256.</p>
+      </div>
+    </div>
+
+    <div class="stage">
+      <svg id="sky" aria-hidden="true"></svg>
+      <div class="term" role="img" aria-label="Exemple de session Eclipse dans un terminal">
+        <div class="bar"><i></i><i></i><i></i></div>
+<pre><span class="st">Eclipse 5.0.3  ~/Projets/demo   main   claude-code · opus   build</span><span class="r">›</span> <span class="u">corrige le test qui échoue dans parser.test.ts</span>
+
+<span class="d">◇</span> read   src/parser.ts
+<span class="d">◇</span> edit   src/parser.ts            <span class="g">+4</span> <span class="r">−2</span>
+<span class="d">◇</span> bash   bun test                 <span class="g">12 passés</span>
+
+<span class="r">›</span> <span class="u">/usage</span>
+  Claude Code  5 h      <span class="u">████████░░</span> 62 %
+               semaine  <span class="u">███░░░░░░░</span> 31 %
+  Codex        5 h      <span class="u">██░░░░░░░░</span> 18 %</pre>
+      </div>
+      <span class="tag">Session d'exemple</span>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="fonctions">
+  <div class="wrap">
+    <h2>Tout ce qu'il faut pour coder avec plusieurs modèles</h2>
+    <p class="mute">Ergonomie inspirée d'OpenCode : commandes slash, touche « leader », <code>@fichier</code>, <code>!commande</code>, modes build et plan.</p>
+    <div class="grid" id="feat"></div>
+  </div>
+</section>
+
+<section class="band" id="securite">
+  <div class="wrap two">
+    <div>
+      <h2>Rien ne s'exécute sans garde-fou</h2>
+      <p class="mute">Avant toute commande ou modification, Eclipse montre la commande complète ou le diff, avec ses avertissements, et attend ton accord. Le bypass existe, mais encadré.</p>
+    </div>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Protection</th><th>Ce qu'elle fait</th></tr></thead>
+        <tbody id="sec"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="gratuit">
+  <div class="wrap">
+    <h2>Des modèles gratuits avec <code style="font-size:.8em">/free</code></h2>
+    <p class="mute">Quatre façons de travailler sans payer, avec leurs limites.</p>
+    <div class="scroll" style="margin-top:20px">
+      <table class="stack">
+        <thead><tr><th>Source</th><th>Ce qu'il faut</th><th>Contrôle par Eclipse</th><th>Remarques</th></tr></thead>
+        <tbody id="free"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="versions">
+  <div class="wrap two">
+    <div>
+      <h2>Eclipse 5, réécrit en TypeScript</h2>
+      <p class="mute">Bun, OpenTUI et SolidJS, comme OpenCode. Mémoire, sessions, consommation et clés de la version Python sont reprises telles quelles.</p>
+      <p class="mute">Détail complet dans le <a href="https://github.com/ManBoyx/poe-neural-code/blob/main/CHANGELOG.md">journal des versions</a>.</p>
+    </div>
+    <ul class="tl" id="tl"></ul>
+  </div>
+</section>
+
+<section class="band alt" id="installer">
+  <div class="wrap end">
+    <div>
+      <h2>Installer Eclipse</h2>
+      <p class="mute">Depuis le code source : <code>cd ts &amp;&amp; bun install &amp;&amp; bun run src/main.tsx</code> (Bun 1.4 ou plus). Puis <code>/connect</code> pour brancher une clé ou un agent installé.</p>
+      <div class="cmd" style="max-width:820px"><code id="inst2">curl -fsSL https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.sh <b>|</b> sh</code><button type="button" data-copy="inst2">Copier</button></div>
+    </div>
+    <a href="https://github.com/ManBoyx/eclipse-releases" style="font-weight:600">Voir les versions sur GitHub</a>
+  </div>
+</section>
+</main>
+
+<footer class="band" style="padding-block:24px">
+  <div class="wrap">
+    <span>Eclipse, nom de code « POE · Neural Code » · version 5.0.3 du 30 novembre 2026</span>
+    <a href="https://github.com/ManBoyx/eclipse-releases">github.com/ManBoyx/eclipse-releases</a>
+  </div>
+</footer>
+
+<script>
+{
+const feat=[
+  ['M4 12h16M12 4v16M6 6l12 12M18 6L6 18','Poe, 299 modèles','Tout le catalogue Poe, images, vidéos et sons compris (Veo, Kling, Flux, ElevenLabs…), et n\'importe quel bot public par son nom.'],
+  ['M5 7h6v10H5zM13 7h6v10h-6zM11 12h2','/cg : Claude Code et Codex','Les deux agents travaillent ensemble : un seul écrit à la fois, l\'autre relit. Onglets par agent et par sous-agent.'],
+  ['M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3zM9 22h6','Neural Memory Engine','Une mémoire externe structurée par projet, retrouvée quand tu reprends le travail dans ~/Projets.'],
+  ['M4 20V10M10 20V4M16 20v-7M22 20H2','Consommation et limites','Suivi local des coûts. /usage montre les fenêtres de 5 heures et de la semaine de Claude Code et de Codex.'],
+  ['M4 6h16v12H4zM8 10l3 2-3 2M13 14h3','Skills, plugins, modes, MCP','Serveurs MCP (ceux d\'un projet seulement après /mcp approuver), skills, plugins et modes build ou plan.'],
+  ['M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3','Dictée avec /voice','Tu parles, le texte s\'écrit dans la saisie. Échap annule à tout moment. Le texte sélectionné à la souris est copié.']
+];
+document.getElementById('feat').innerHTML=feat.map(([d,t,p])=>`<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>${t}</h3><p>${p}</p></div>`).join('');
+
+const sec=[
+  ['Sandbox bubblewrap','Active par défaut. <code>/sandbox</code> la coupe ou la remet. Claude Code y est enfermé en entier.'],
+  ['Aucune élévation de droits','no_new_privs pour les commandes et les agents ; sudo, doas, pkexec, run0 et su refusés où qu\'ils soient.'],
+  ['Fichiers d\'Eclipse protégés','Aucun modèle ni agent n\'y écrit ; avec bubblewrap, ils sont en lecture seule, même en bypass.'],
+  ['Bypass encadré','Mot de passe de l\'ordinateur demandé une fois, refusé sans bubblewrap. <code>/bypass off</code> l\'arrête.'],
+  ['Projet sans pouvoir sur Eclipse','Les fichiers .env et bunfig.toml du dossier ouvert ne sont jamais lus par l\'exécutable.']
+];
+document.getElementById('sec').innerHTML=sec.map(([a,b])=>`<tr><td data-l="Protection"><b>${a}</b></td><td data-l="Effet">${b}</td></tr>`).join('');
+
+const free=[
+  ['OpenCode (modèles -free)','OpenCode installé, aucun compte','Délégué : pas d\'aperçu des commandes, tokens estimés','Eclipse passe par OpenCode lui-même'],
+  ['OpenRouter :free','Compte gratuit et clé (/connect)','<span class="ok">Complet</span>','Limites quotidiennes ; données envoyées à des tiers'],
+  ['Ollama (local)','ollama serve et un modèle (2 à 5 Go environ)','<span class="ok">Complet</span>','Privé et gratuit, lent sans carte graphique'],
+  ['Groq, Google AI Studio, Mistral, Cerebras, GitHub Models','Clé gratuite chez le fournisseur','<span class="ok">Complet</span>','Quotas et conditions propres à chacun']
+];
+const fh=['Source','Ce qu\'il faut','Contrôle','Remarques'];
+document.getElementById('free').innerHTML=free.map(r=>'<tr>'+r.map((c,i)=>`<td data-l="${fh[i]}">${i===0?'<b>'+c+'</b>':c}</td>`).join('')+'</tr>').join('');
+
+const tl=[
+  ['5.0.3','30 nov. 2026','Limites de 5 heures et de la semaine pour Claude Code et Codex ; copie de la sélection ; bypass total gardé d\'un lancement à l\'autre.'],
+  ['5.0.2','28 nov. 2026','Dictée avec /voice, élévation de droits interdite partout, Claude Code enfermé dans bubblewrap.'],
+  ['5.0.1','26 nov. 2026','Les 299 modèles Poe, dont 99 d\'images, de vidéos et de sons ; bots publics par leur nom.'],
+  ['5.0.0','26 nov. 2026','Réécriture en TypeScript, nouvelle interface, /provider, /cg, sandbox active par défaut.']
+];
+document.getElementById('tl').innerHTML=tl.map(([v,d,p])=>`<li><b>${v}</b><span>${d}</span><p>${p}</p></li>`).join('');
+
+for(const b of document.querySelectorAll('[data-copy]')){
+  b.addEventListener('click',async()=>{
+    const t=document.getElementById(b.dataset.copy).textContent;
+    try{await navigator.clipboard.writeText(t);b.textContent='Copié'}catch(e){b.textContent='Sélectionne le texte'}
+    setTimeout(()=>{b.textContent='Copier'},1800);
+  });
+}
+
+const s=document.getElementById('sky');
+const draw=()=>{
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const small=W<600,R=Math.min(H*0.3,W*(small?0.26:0.2)),cx=small?W*0.5:W*0.68,cy=small?H*0.48:H*0.42;
+  let seed=7,rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  let rays='';
+  for(let i=0;i<150;i++){
+    const a=i/150*Math.PI*2+rnd()*0.05,len=R*(0.25+rnd()**2*(1.4+0.6*Math.abs(Math.cos(a)))),w=R*(0.015+rnd()*0.035);
+    const x1=cx+Math.cos(a)*R*0.98,y1=cy+Math.sin(a)*R*0.98,x2=cx+Math.cos(a)*(R+len),y2=cy+Math.sin(a)*(R+len);
+    const nx=-Math.sin(a)*w,ny=Math.cos(a)*w;
+    rays+=`<path d="M${x1+nx} ${y1+ny}L${x2} ${y2}L${x1-nx} ${y1-ny}Z" opacity="${(0.18+rnd()*0.4).toFixed(2)}"/>`;
+  }
+  let stars='';
+  for(let i=0;i<70;i++){const x=rnd()*W,y=rnd()*H;if(Math.hypot(x-cx,y-cy)<R*2.4)continue;stars+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.5+rnd()*1.1).toFixed(1)}" opacity="${(0.3+rnd()*0.6).toFixed(2)}"/>`}
+  const prom=[[-0.6,0.09],[2.3,0.06],[0.5,0.045],[3.6,0.07]].map(([a,h])=>{
+    const p=(k,r)=>[cx+Math.cos(a+k)*r,cy+Math.sin(a+k)*r];
+    const [ax,ay]=p(-0.09,R),[bx,by]=p(0,R*(1+h*2.2)),[ex,ey]=p(0.09,R);
+    return `<path d="M${ax} ${ay}Q${bx} ${by} ${ex} ${ey}Z"/>`;
+  }).join('');
+  s.innerHTML=`<defs><radialGradient id="glow"><stop offset="0.3" stop-color="#f3efe6" stop-opacity=".55"/><stop offset="0.55" stop-color="#cfd6de" stop-opacity=".12"/><stop offset="1" stop-color="#0c1015" stop-opacity="0"/></radialGradient></defs>
+  <g fill="#f3efe6">${stars}</g>
+  <circle cx="${cx}" cy="${cy}" r="${R*3}" fill="url(#glow)"/>
+  <g class="rays" fill="#f3efe6">${rays}</g>
+  <circle cx="${cx}" cy="${cy}" r="${R*1.04}" fill="#fffaf0" opacity=".9"/>
+  <g fill="#ff4f5e">${prom}</g>
+  <circle cx="${cx}" cy="${cy}" r="${R}" fill="#06080b"/>
+  <circle cx="${cx-R*0.25}" cy="${cy-R*0.25}" r="${R*0.7}" fill="#0f141a" opacity=".5"/>`;
+};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>
