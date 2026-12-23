@@ -30,7 +30,9 @@ gh release create "v$V" -R "$REPO" --title "Eclipse $V" --notes-file "$TMP/notes
 # page du dépôt public : README, licence, journal et politique de sécurité à jour
 git -c credential.helper='!gh auth git-credential' clone -q --depth 1 "https://github.com/$REPO.git" "$TMP/public"
 cp packaging/release/public/README.md LICENSE CHANGELOG.md SECURITY.md "$TMP/public/"
+AUTEUR=$(git config user.name); ADRESSE=$(git config user.email) # le dépôt cloné n'a pas d'identité à lui
 cd "$TMP/public"
+git config user.name "$AUTEUR"; git config user.email "$ADRESSE"
 git add -A
 git diff --cached --quiet || { git commit -qm "Version $V"; git -c credential.helper='!gh auth git-credential' push -q; }
 echo "Publié : https://github.com/$REPO/releases/tag/v$V"
