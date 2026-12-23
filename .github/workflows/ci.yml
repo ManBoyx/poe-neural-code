@@ -91,7 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
@@ -109,10 +109,10 @@ jobs:
         run: |
           curl -fsSL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
           chmod +x osv-scanner
-          ./osv-scanner scan source --config osv-scanner.toml -L desktop/src-tauri/Cargo.lock -L desktop/package-lock.json
+          ./osv-scanner scan source --config osv-scanner.toml -L desktop/src-tauri/Cargo.lock -L desktop/package-lock.json -L ts/bun.lock
 
   interface:
-    name: "Interface : tests de bout en bout (navigateur sans fenêtre, faux fournisseur)"
+    name: "Interface : tests de bout en bout (navigateur sans fenêtre, vrai moteur, fausse IA)"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -122,6 +122,11 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
+      - run: npm install -g bun@1.4.5
+      - name: bubblewrap (les commandes des essais tournent dans la vraie sandbox)
+        run: |
+          sudo apt-get update && sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       - run: |
           python -m pip install -e ".[dev,e2e]"
           python -m playwright install --with-deps chromium-headless-shell

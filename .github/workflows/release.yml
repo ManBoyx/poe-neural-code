@@ -161,7 +161,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
@@ -224,7 +224,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          npx --yes @tauri-apps/cli@2.12.4 signer sign dist/SHA256SUMS
+          npx --yes @tauri-apps/cli@2.13.1 signer sign dist/SHA256SUMS
           base64 -d dist/SHA256SUMS.sig > dist/SHA256SUMS.minisig && rm dist/SHA256SUMS.sig
           PUB=$(python3 -c "import json;print(json.load(open('desktop/src-tauri/tauri.conf.json'))['plugins']['updater']['pubkey'])" | base64 -d | tail -1)
           sed "s|^PUBKEY=\"\"|PUBKEY=\"$PUB\"|" packaging/release/install.sh > dist/install.sh
