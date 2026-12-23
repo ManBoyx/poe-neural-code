@@ -151,9 +151,11 @@ def test_shell_path_read_from_login_shell_with_noise_and_timeout(tmp_path, monke
 
 def test_launch_env_completes_path_for_node_scripts(tmp_path, monkeypatch):
     b = exe(tmp_path / "nvm" / "bin" / "gemini")
-    env = CA.agent_env(str(b), {"PATH": REDUCED, "HOME": str(tmp_path)})
+    system = tmp_path / "systeme"
+    system.mkdir()
+    env = CA.agent_env(str(b), {"PATH": str(system), "HOME": str(tmp_path)})
     parts = env["PATH"].split(os.pathsep)
-    assert parts[0] == str(b.parent) and "/usr/bin" in parts  # node installé à côté du script trouvé en premier
+    assert parts[0] == str(b.parent) and str(system) in parts  # node installé à côté du script trouvé en premier
 
 
 def test_runner_uses_detected_binary_not_bare_name(tmp_path, monkeypatch):

@@ -126,7 +126,7 @@ PYTHON = f'& "{sys.executable}"' if sys.platform == "win32" else shlex.quote(sys
 
 def _alive(pid: int) -> bool:
     if sys.platform == "win32":  # os.kill(pid, 0) y enverrait un vrai signal
-        return str(pid) in subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True).stdout.split()
+        return str(pid) in subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, check=True).stdout.split()
     try:
         os.kill(pid, 0)
     except ProcessLookupError:

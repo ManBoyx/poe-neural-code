@@ -257,7 +257,9 @@ def search_dirs(env_path: str | None = None, shell_dirs: list[str] | None = None
 
 
 def _executable(p: str) -> bool:
-    return os.path.isfile(p) and (PC.is_windows() or os.access(p, os.X_OK))
+    if PC.is_windows():  # pas de droit d'exécution sous Windows : c'est l'extension qui compte (.exe, .cmd…)
+        return os.path.isfile(p) and os.path.splitext(p)[1].upper() in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").upper().split(";")
+    return os.path.isfile(p) and os.access(p, os.X_OK)
 
 
 def _manual_paths(config=None) -> dict[str, str]:

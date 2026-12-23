@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import shutil
 import stat
 import sys
 from pathlib import Path
@@ -179,6 +180,7 @@ def test_api_helper_without_key_is_reported(tmp_path, monkeypatch):
     assert sv.budget.conn.execute("SELECT COUNT(*) n FROM reservations WHERE state='held'").fetchone()["n"] == 0
 
 
+@pytest.mark.skipif(sys.platform == "win32" and not shutil.which("node"), reason="Node.js non installé")
 def test_claude_as_helper_text_only_with_measured_usage(tmp_path, monkeypatch):
     sc = tmp_path / "scc.json"
     sc.write_text(json.dumps([init(tools=[]), assistant("Préférez la radix sort."), result(inp=10, cc=500, cr=0, out=40, cost=0.002)]))
