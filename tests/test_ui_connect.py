@@ -1,5 +1,6 @@
 """Interface : /connect (clés d'API + agents détectés), changement de fournisseur, barres de progression."""
 import asyncio
+import io
 import json
 import time
 
@@ -137,7 +138,7 @@ def test_usage_command_detail_by_model_and_kinds_not_mixed(tmp_path):
         await say(pilot, app, "/usage")
         assert await until(pilot, lambda: type(app.screen).__name__ == "InfoScreen")
         from rich.console import Console
-        con = Console(width=170, record=True)
+        con = Console(width=170, record=True, file=io.StringIO())
         con.print(app.screen.r)
         out = con.export_text()
         assert "Aujourd'hui — par modèle" in out and "Cette semaine" in out and "Ce mois" in out

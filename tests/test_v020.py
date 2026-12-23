@@ -124,12 +124,13 @@ def test_claude_runner_sends_image_via_stream_json(tmp_path, monkeypatch):
 
 
 def test_delegated_agent_gets_file_flag():
+    png = Path("/p/a.png")
     op = CA.get_adapter("opencode")
-    cmd, _ = CA.build_command(op, "/b/o", "décris", files=[Path("/p/a.png")])
-    assert cmd[-3:] == ["--file", "/p/a.png", "décris"]
+    cmd, _ = CA.build_command(op, "/b/o", "décris", files=[png])
+    assert cmd[-3:] == ["--file", str(png), "décris"]
     gm = CA.get_adapter("gemini")
-    cmd, _ = CA.build_command(gm, "/b/g", "décris", files=[Path("/p/a.png")])
-    assert "[Fichier joint : /p/a.png]" in cmd[-1]  # pas d'option connue : chemin mentionné
+    cmd, _ = CA.build_command(gm, "/b/g", "décris", files=[png])
+    assert f"[Fichier joint : {png}]" in cmd[-1]  # pas d'option connue : chemin mentionné
 
 
 # ------------------------------------------------------------------ paramètres standard
@@ -163,7 +164,7 @@ def test_add_dir_allows_extra_root_and_survives_resume(tmp_path):
 def test_user_instructions_in_system_prompt(tmp_path):
     from poe_neural_code.paths import data_dir
     sv, ev, proj = mk(tmp_path, [[TextDelta("ok")]])
-    (data_dir() / "instructions.md").write_text("Réponds toujours en tutoyant.")
+    (data_dir() / "instructions.md").write_text("Réponds toujours en tutoyant.", encoding="utf-8")
     (proj / ".eclipse").mkdir()
     (proj / ".eclipse" / "instructions.md").write_text("Style : black.")
     asyncio.run(sv.run_user_turn("x"))

@@ -17,6 +17,7 @@ from tests.conftest import FakeProvider
 FAKE = str(Path(__file__).parent / "data" / "fake_agent.py")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="faux agent : script shell")
 def test_detection_uses_path_and_lists_all_presets(tmp_path, monkeypatch):
     bindir = tmp_path / "bin"
     bindir.mkdir()

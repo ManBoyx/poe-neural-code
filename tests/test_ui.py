@@ -1,4 +1,5 @@
 import asyncio
+import io
 
 from textual.widgets import Input, Static
 
@@ -24,7 +25,7 @@ def text_of(w):
         return v
     if isinstance(v, _T):
         return v.plain
-    con = Console(width=120, record=True, color_system=None)
+    con = Console(width=120, record=True, color_system=None, file=io.StringIO())
     con.print(v)
     return con.export_text()
 

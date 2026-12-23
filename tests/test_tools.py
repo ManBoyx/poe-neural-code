@@ -106,7 +106,8 @@ def test_admin_refused_and_destructive_flagged():
 def test_run_command_output_env_and_returncode(tmp_path, monkeypatch):
     monkeypatch.setenv("POE_API_KEY", "sk-secret-value-123")
     ctx = make_ctx(tmp_path)
-    r = run(RunCommand().run({"command": "echo salut; echo KEY=${POE_API_KEY:-absente}"}, ctx))
+    show_key = 'if ($env:POE_API_KEY) { $env:POE_API_KEY } else { "KEY=absente" }' if sys.platform == "win32" else "echo KEY=${POE_API_KEY:-absente}"
+    r = run(RunCommand().run({"command": f"echo salut; {show_key}"}, ctx))
     assert r.ok and "salut" in r.output and "KEY=absente" in r.output  # la clé n'est pas transmise aux enfants
     r = run(RunCommand().run({"command": "exit 3"}, make_ctx(tmp_path)))  # nouvel Event : un Event asyncio est lié à une boucle
     assert not r.ok and r.meta["returncode"] == 3
@@ -118,6 +119,7 @@ def test_command_runs_in_project_root(tmp_path):
     assert str(tmp_path.resolve()) in r.output
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="syntaxe et signaux Unix")
 def test_command_timeout_kills_process_tree(tmp_path):
     ctx = make_ctx(tmp_path)
     t0 = time.time()

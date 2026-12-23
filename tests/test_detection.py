@@ -21,6 +21,8 @@ REDUCED = "/usr/bin:/bin"  # PATH d'une session graphique (AppImage lancée depu
 
 
 def exe(path: Path, body: str = "echo v1.0.0") -> Path:
+    if sys.platform == "win32":
+        pytest.skip("faux agent : script shell")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"#!/bin/sh\n{body}\n")
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)

@@ -3,6 +3,8 @@
 ## À venir (pas encore publié)
 - Composants mis à jour pour corriger des failles connues. Terminal : cross-spawn, hono, solid-js (et seroval).
   Application de bureau : DOMPurify, Tauri 2.13, serde_json, url, cookie.
+- Application de bureau : Échap est pris en compte dès l'apparition d'une demande d'autorisation (une pression très rapide était perdue).
+- Ancienne version Python sous Windows : la consommation du mode Claude Code n'était pas enregistrée (fichier temporaire resté ouvert).
 - L'audit automatique des dépendances couvre aussi le terminal (`ts/bun.lock`), qui était oublié.
 - Essais de l'interface de bureau réécrits pour la version 5 : vrai moteur, faux fournisseur et faux agents.
 - README réécrit pour la version 5 ; l'ancienne documentation est dans `docs/ANCIENNE-VERSION-PYTHON.md`.

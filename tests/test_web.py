@@ -157,7 +157,7 @@ def test_every_provider_gets_the_token_saving_guide():
 def test_files_preview_stays_inside_workspace(setup, tmp_path):
     c, hub, turns, proj = setup
     (proj / "src").mkdir()
-    (proj / "src" / "a.py").write_text("print('é')\n", encoding="utf-8")
+    (proj / "src" / "a.py").write_text("print('é')\n", encoding="utf-8", newline="\n")
     (proj / "node_modules").mkdir()
     (proj / "node_modules" / "lourd.js").write_text("x")
     (tmp_path / "secret.txt").write_text("hors projet")

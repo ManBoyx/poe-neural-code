@@ -83,6 +83,8 @@ jobs:
       - name: "Tests Rust (dont signature et montée 0.2 -> 0.3 avec des clés JETABLES générées ici)"
         run: |
           packaging/release/prepare-signtest.sh "$RUNNER_TEMP/signtest"
+          mkdir -p build/engine/dist/eclipse-engine  # Tauri exige le dossier du moteur, construit seulement pour une publication
+          echo "moteur absent : essais seulement" > build/engine/dist/eclipse-engine/LISEZMOI.txt
           cd desktop/src-tauri
           ECLIPSE_SIGNTEST="$RUNNER_TEMP/signtest" cargo test --release -- --test-threads=1
 

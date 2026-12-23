@@ -1,5 +1,6 @@
 """Tests de l'interface refaite : aperçu des commandes, @fichiers, !shell, leader Ctrl+X, modes, effort, thèmes, extensions."""
 import asyncio
+import io
 import subprocess
 
 from textual.widgets import Input, OptionList, Static
@@ -33,7 +34,7 @@ def text_of(w):
         return v
     if isinstance(v, _T):
         return v.plain
-    con = Console(width=120, record=True, color_system=None)
+    con = Console(width=120, record=True, color_system=None, file=io.StringIO())
     con.print(v)
     return con.export_text()
 
@@ -199,7 +200,7 @@ def test_help_lists_every_opencode_command(tmp_path):
         await say(pilot, app, "/help")
         assert await until(pilot, lambda: type(app.screen).__name__ == "InfoScreen")
         from rich.console import Console
-        con = Console(width=160, record=True)
+        con = Console(width=160, record=True, file=io.StringIO())
         con.print(app.screen.r)
         out = con.export_text()
         for c in ["connect", "compact", "editor", "exit", "export", "help", "init", "models", "new", "redo", "sessions", "themes", "thinking", "undo", "update"]:
@@ -241,13 +242,13 @@ def test_undo_command_restores_text_and_files(tmp_path):
         app.sv.ctx.permissions.auto_accept_edits = True
         await say(pilot, app, "/model m1")
         await say(pilot, app, "modifie a.txt")
-        assert await until(pilot, lambda: not app.screen.busy and (tmp_path / "a.txt").read_text() == "après")
+        assert await until(pilot, lambda: not app.screen.busy and (tmp_path / "a.txt").read_text(encoding="utf-8") == "après")
         await pilot.pause(0.5)
         await say(pilot, app, "/undo")
         assert await until(pilot, lambda: (tmp_path / "a.txt").read_text() == "avant")
         assert app.screen.query_one("#prompt").value == "modifie a.txt"  # le message revient dans la saisie
         await say(pilot, app, "/redo")
-        assert await until(pilot, lambda: (tmp_path / "a.txt").read_text() == "après")
+        assert await until(pilot, lambda: (tmp_path / "a.txt").read_text(encoding="utf-8") == "après")
 
     run_app(tmp_path, [[tc("write_file", {"path": "a.txt", "content": "après"})], [TextDelta("fait")]], body)
 
