@@ -34,6 +34,7 @@ Conseillé : [Git](https://git-scm.com) (`winget install Git.Git`) pour `/undo` 
 | Droits administrateur | `runas` et `sudo` refusés aux modèles, comme `sudo` sous Linux |
 | Agents installés par npm | lancés directement avec Node, sans passer par `cmd.exe` |
 | Dictée (`/voice`) | pas encore disponible |
+| Arrêt d'une commande | avec tout ce qu'elle a lancé. Exception rare : un programme lancé dans les tout premiers instants d'une commande déjà terminée peut continuer |
 | Données | `%APPDATA%\poe-neural-code` ; dossier `data` à côté du programme pour la version portable |
 
 ## Vérifié automatiquement sur un vrai Windows, à chaque compilation
@@ -43,7 +44,7 @@ Conseillé : [Git](https://git-scm.com) (`winget install Git.Git`) pour `/undo` 
 - `install.ps1` : installation avec PowerShell 5.1, mise à jour avec PowerShell 7, refus d'un fichier modifié.
 - Bureau : installation silencieuse, fenêtre ouverte, moteur démarré, plus aucun processus après la fermeture.
 
-## À essayer à la main avant une publication
+## À essayer à la main (non couvert par les essais automatiques)
 1. Terminal : `/provider`, une clé d'API par `/connect`, puis une demande qui crée un fichier avec des accents.
 2. Claude Code et Codex installés sur la machine : trouvés par `/detect`, une réponse chacun, puis `/cg`.
 3. Clavier AZERTY : `@`, `#`, `{`, `}`, `[`, `]`, `\`, `|`, `~` ; `Maj+Entrée`, collage, sélection à la souris.

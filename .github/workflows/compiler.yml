@@ -121,6 +121,12 @@ jobs:
             cp ../../../../../build/portable/*.zip ../../../../../out/Eclipse_x64_portable.zip
           fi
           ls -la ../../../../../out
+      - name: "Paquet deb et AppImage : lancement, moteur en marche, arrêt propre (écran virtuel)"
+        if: matrix.nom == 'linux'
+        run: |
+          sudo apt-get install -y xvfb xdotool dbus-x11 ./out/Eclipse_amd64.deb
+          chmod +x out/Eclipse_amd64.AppImage
+          packaging/linux/essai-bureau.sh eclipse-terminal ./out/Eclipse_amd64.AppImage
       - name: "Installateur Windows : installation, lancement, moteur en marche, arrêt propre"
         if: matrix.nom == 'windows'
         shell: pwsh

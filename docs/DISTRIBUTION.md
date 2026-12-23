@@ -26,8 +26,8 @@ Un `.exe` se construit sur Windows : la bibliothèque d'affichage du terminal et
 3. `packaging/release/publier.sh terminal` (ou `tout`, avec le bureau) : reprend les fichiers compilés pour ce commit, contrôle les empreintes
    et la règle du `.exe`, puis crée la version dans `eclipse-releases`.
 
-Le workflow `release.yml` (tag `vX.Y.Z`) publie en plus des paquets signés et l'APK, avec mise à jour automatique. Il attend les secrets
-ci-dessous, qui ne sont pas encore créés : jusque-là, l'application de bureau se met à jour en téléchargeant la nouvelle version.
+Le workflow `release.yml` (tag `vX.Y.Z`) publie en plus des paquets signés et l'APK, avec mise à jour automatique. Il demande le même numéro dans
+`android/gradle.properties` et attend les secrets ci-dessous, qui ne sont pas encore créés : jusque-là, l'application de bureau se met à jour en téléchargeant la nouvelle version.
 
 ## Deux dépôts
 | Dépôt | Visibilité | Contenu |

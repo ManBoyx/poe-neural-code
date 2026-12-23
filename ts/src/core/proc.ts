@@ -30,7 +30,7 @@ export function killGroup(pid: number, signal: NodeJS.Signals = "SIGKILL"): void
       const a = adopted.get(pid)
       if (!a) return // déjà arrêté
       adopted.delete(pid)
-      if (a.proc.exitCode === null && a.proc.signalCode === null) Bun.spawnSync([taskkill(), "/T", "/F", "/PID", String(pid)], { windowsHide: true })
+      if (a.proc.exitCode === null && a.proc.signalCode === null) Bun.spawnSync([taskkill(), "/T", "/F", "/PID", String(pid)], { windowsHide: true, timeout: 3000 })
       a.close?.()
     } else process.kill(-pid, signal)
   } catch {
@@ -113,10 +113,10 @@ export async function runCmd(cmd: string[], opts: { input?: string; timeoutMs?: 
   opts.signal?.addEventListener("abort", stop, { once: true })
   try {
     const [out, err] = [collect(proc.stdout as ReadableStream<Uint8Array>), collect(proc.stderr as ReadableStream<Uint8Array>)]
-    await Promise.race([Promise.all([out.done, err.done, proc.exited]), abandoned])
+    const code = await Promise.race([Promise.all([proc.exited, out.done, err.done]).then((r) => r[0]), abandoned.then(() => null)])
     out.cancel()
     err.cancel()
-    return { code: timedOut ? null : proc.exitCode, out: out.text(), err: err.text(), timedOut }
+    return { code: timedOut ? null : code, out: out.text(), err: err.text(), timedOut }
   } finally {
     clearTimeout(timer)
     opts.signal?.removeEventListener("abort", stop)

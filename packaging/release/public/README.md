@@ -1,6 +1,6 @@
 # Eclipse
 
-Agent de programmation dans le terminal : Claude Code, Codex, OpenCode, Gemini CLI et les fournisseurs par clé
+Agent de programmation, dans le terminal ou en application de bureau : Claude Code, Codex, OpenCode, Gemini CLI et les fournisseurs par clé
 d'API (Poe, OpenRouter, OpenAI…) dans une seule interface. Claude Code et Codex peuvent travailler ensemble (`/cg`),
 la mémoire de projet économise les tokens, la consommation est suivie, les serveurs MCP sont pris en charge.
 
@@ -50,7 +50,17 @@ premier lancement (« Informations complémentaires », puis « Exécuter quand 
 À savoir : vos clés d'API vont dans le Gestionnaire d'identification de Windows. Il n'y a pas de sandbox sous Windows : les commandes
 sont confirmées une par une et tournent avec vos droits. Git est conseillé (`winget install Git.Git`) pour `/undo` et `/diff`.
 
-### macOS, application de bureau, Android
+### Application de bureau, version 5
+| Système | Fichiers |
+|---|---|
+| Linux (x86-64) | [Eclipse_amd64.AppImage](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_amd64.AppImage) (sans installation) · [Eclipse_amd64.deb](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_amd64.deb) (Debian, Ubuntu) · [Eclipse_x86_64.rpm](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x86_64.rpm) (Fedora, openSUSE) |
+| Windows 10 et 11 (64 bits) | [Eclipse_x64-setup.exe](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64-setup.exe) (conseillé) · [Eclipse_x64.msi](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64.msi) · [Eclipse_x64_portable.zip](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64_portable.zip) (sans installation) |
+
+L'AppImage se rend exécutable avant le premier lancement : `chmod +x Eclipse_amd64.AppImage`. Les fichiers Windows ne sont pas signés non plus.
+L'application partage ses projets, ses sessions et ses clés avec le terminal. Elle ne se met pas encore à jour toute seule : téléchargez la nouvelle
+version ici. Les empreintes de tous les fichiers sont dans `SHA256SUMS`.
+
+### macOS, Android
 Pas encore publiés pour la version 5. Ils arriveront sur cette même page.
 
 ## Licence

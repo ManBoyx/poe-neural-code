@@ -137,6 +137,7 @@ test("commande : déjà interrompue, elle n'est pas lancée ; un enfant échapp�
   expect((await runCmd(["node", "-e", js], { signal: AbortSignal.abort() })).err).toBe("interrompu")
   expect(existsSync(mark)).toBe(false)
   if (isWin) return // sous Windows, le « job » retient tous les enfants
+  expect((await runCmd(["sh", "-c", "kill -TERM $$"])).code).toBe(143) // arrêté par un signal : code gardé
   const t0 = Date.now()
   const r = await runCmd(["sh", "-c", "echo avant; setsid sleep 9 & sleep 9"], { timeoutMs: 500 })
   expect(r).toMatchObject({ timedOut: true, out: "avant\n" })

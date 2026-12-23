@@ -102,7 +102,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       <div>
         <p class="lead">Eclipse travaille avec Poe, Claude Code et Codex, suit ta consommation et enferme ses commandes dans une sandbox. Un seul exécutable, rien à installer à côté.</p>
         <div class="cmd"><code id="inst">curl -fsSL https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.sh <b>|</b> sh</code><button type="button" data-copy="inst">Copier</button></div>
-        <p class="small">Linux x86-64 · installe <code>~/.local/bin/Eclipse</code> après vérification de l'empreinte SHA-256.</p>
+        <p class="small">Linux x86-64 · installe <code>~/.local/bin/Eclipse</code> après vérification de l'empreinte SHA-256. <a href="#installer">Windows et application de bureau</a></p>
       </div>
     </div>
 
@@ -110,7 +110,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       <svg id="sky" aria-hidden="true"></svg>
       <div class="term" role="img" aria-label="Exemple de session Eclipse dans un terminal">
         <div class="bar"><i></i><i></i><i></i></div>
-<pre><span class="st">Eclipse 5.0.3  ~/Projets/demo   main   claude-code · opus   build</span><span class="r">›</span> <span class="u">corrige le test qui échoue dans parser.test.ts</span>
+<pre><span class="st">Eclipse 5.0.4  ~/Projets/demo   main   claude-code · opus   build</span><span class="r">›</span> <span class="u">corrige le test qui échoue dans parser.test.ts</span>
 
 <span class="d">◇</span> read   src/parser.ts
 <span class="d">◇</span> edit   src/parser.ts            <span class="g">+4</span> <span class="r">−2</span>
@@ -179,6 +179,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       <h2>Installer Eclipse</h2>
       <p class="mute">Depuis le code source : <code>cd ts &amp;&amp; bun install &amp;&amp; bun run src/main.tsx</code> (Bun 1.4 ou plus). Puis <code>/connect</code> pour brancher une clé ou un agent installé.</p>
       <div class="cmd" style="max-width:820px"><code id="inst2">curl -fsSL https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.sh <b>|</b> sh</code><button type="button" data-copy="inst2">Copier</button></div>
+      <p class="mute" style="margin-top:16px">Windows 10 et 11, dans PowerShell :</p>
+      <div class="cmd" style="max-width:820px"><code id="inst3">irm https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.ps1 <b>|</b> iex</code><button type="button" data-copy="inst3">Copier</button></div>
+      <p class="mute" style="margin-top:16px">Application de bureau : <a href="https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_amd64.AppImage">Linux (AppImage)</a> · <a href="https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64-setup.exe">Windows (.exe)</a></p>
     </div>
     <a href="https://github.com/ManBoyx/eclipse-releases" style="font-weight:600">Voir les versions sur GitHub</a>
   </div>
@@ -187,7 +190,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 
 <footer class="band" style="padding-block:24px">
   <div class="wrap">
-    <span>Eclipse, nom de code « POE · Neural Code » · version 5.0.3 du 30 novembre 2026</span>
+    <span>Eclipse, nom de code « POE · Neural Code » · version 5.0.4 du 23 décembre 2026</span>
     <a href="https://github.com/ManBoyx/eclipse-releases">github.com/ManBoyx/eclipse-releases</a>
   </div>
 </footer>
@@ -223,6 +226,7 @@ const fh=['Source','Ce qu\'il faut','Contrôle','Remarques'];
 document.getElementById('free').innerHTML=free.map(r=>'<tr>'+r.map((c,i)=>`<td data-l="${fh[i]}">${i===0?'<b>'+c+'</b>':c}</td>`).join('')+'</tr>').join('');
 
 const tl=[
+  ['5.0.4','23 déc. 2026','Windows : Eclipse.exe pour le terminal. Application de bureau pour Linux et Windows.'],
   ['5.0.3','30 nov. 2026','Limites de 5 heures et de la semaine pour Claude Code et Codex ; copie de la sélection ; bypass total gardé d\'un lancement à l\'autre.'],
   ['5.0.2','28 nov. 2026','Dictée avec /voice, élévation de droits interdite partout, Claude Code enfermé dans bubblewrap.'],
   ['5.0.1','26 nov. 2026','Les 299 modèles Poe, dont 99 d\'images, de vidéos et de sons ; bots publics par leur nom.'],

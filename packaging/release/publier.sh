@@ -15,7 +15,7 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 python3 - "$V" > "$TMP/notes.md" <<'PY' || die "pas de section « ## $V » datée dans CHANGELOG.md"
 import re, sys
 text = open("CHANGELOG.md", encoding="utf-8").read()
-m = re.search(rf"^## {re.escape(sys.argv[1])}\b([^\n]*)\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+m = re.search(rf"^## {re.escape(sys.argv[1])}(?!\S)([^\n]*)\n(.*?)(?=^## |\Z)", text, re.M | re.S)
 if not m or "pas encore" in m.group(1): sys.exit(1)
 print(m.group(2).strip())
 PY

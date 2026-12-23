@@ -59,9 +59,9 @@ test("l'approbation tombe si le script du projet lancé par le serveur change", 
   // programme trouvé dans le projet par le PATH donné au serveur : son contenu fait partie de l'approbation
   const outil = fakeProgram(join(proj, "bin"), "outil", "")
   const parNom = { command: "outil", env: { PATH: join(proj, "bin") } }
-  expect(trackedFiles(proj, parNom)).toEqual([isWin ? "bin/outil.cmd" : "bin/outil"])
+  expect(trackedFiles(proj, parNom)).toEqual(isWin ? ["bin/outil.cmd", "bin/outil.js"] : ["bin/outil"])
   approve(proj, "par-nom", parNom)
-  writeFileSync(outil, "modifié")
+  writeFileSync(isWin ? join(proj, "bin", "outil.js") : outil, "modifié")
   expect(isApproved(proj, "par-nom", parNom)).toBe(false)
   expect(revoke(proj, "par-nom")).toEqual(["par-nom"])
   // un nom contenant « :: » est retiré correctement avec --tous

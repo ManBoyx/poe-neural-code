@@ -1,15 +1,17 @@
 # Journal des versions
 
-## 5.0.4 — pas encore publiée
+## 5.0.4 — 23 décembre 2026
+### Application de bureau
+- Première version 5 de l'application de bureau, pour Linux (AppImage, deb, rpm) et Windows (installateur `.exe`, MSI, version portable) :
+  mêmes moteur, projets, sessions et clés que le terminal. Elle ne se met pas encore à jour toute seule.
 ### Windows
-- **Eclipse arrive sous Windows** : le terminal (`Eclipse.exe`, un seul fichier) et l'application de bureau (installateur `.exe`,
-  MSI ou version portable). Règle du projet : aucune version Linux ne sort sans son `.exe`, et la compilation le vérifie.
+- **Eclipse 5 arrive sous Windows** : le terminal (`Eclipse.exe`, un seul fichier) et l'application de bureau. Règle du projet : aucune version Linux ne sort sans son `.exe`, et la compilation le vérifie.
 - Installation du terminal en une ligne dans PowerShell, sans droits administrateur, avec contrôle de l'empreinte SHA-256.
 - Clés d'API dans le Gestionnaire d'identification de Windows, jamais en clair. `/disconnect` les retire.
 - Les commandes passent par PowerShell (7 s'il est installé, sinon 5.1), accents compris, et les modèles sont prévenus de la syntaxe.
 - Claude Code, Codex et les autres agents sont trouvés dans leurs dossiers Windows. Ceux installés par npm sont lancés
   sans `cmd.exe` : le texte d'une demande ne peut pas être pris pour une commande.
-- Une commande arrêtée l'est avec tout ce qu'elle a lancé.
+- Une commande arrêtée l'est avec tout ce qu'elle a lancé (une exception rare est décrite dans `docs/WINDOWS.md`).
 - À savoir : pas de sandbox ni de bypass sous Windows, et pas encore de dictée.
 ### Pour tous
 - Un fichier aux fins de ligne Windows est lu et modifié sans mélanger les fins de ligne.

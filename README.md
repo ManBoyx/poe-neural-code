@@ -1,9 +1,9 @@
 # Eclipse 5
 
 **Eclipse** est un agent de programmation dans le terminal. Il réunit Claude Code, Codex et les modèles par clé d'API (Poe, OpenRouter, OpenAI…)
-dans une seule interface, garde la mémoire de tes projets, suit ta consommation et enferme ses commandes dans une sandbox.
+dans une seule interface, garde la mémoire de tes projets, suit ta consommation et enferme ses commandes dans une sandbox (sous Linux).
 
-Version publiée : **5.0.3** (30 novembre 2026), Linux x86-64. La **5.0.4** ajoute Windows : elle se compile sur GitHub, sa publication est à venir. [Journal des versions](CHANGELOG.md) · [Page de présentation](docs/presentation.html)
+Version publiée : **5.0.4** (23 décembre 2026), Linux et Windows 64 bits, dans le terminal ou en application de bureau. [Journal des versions](CHANGELOG.md) · [Page de présentation](docs/presentation.html)
 
 ## Installation
 ### Linux
@@ -16,12 +16,19 @@ La même commande met Eclipse à jour. La version précédente reste sous `~/.lo
 Paquets conseillés : `libsecret` (clés d'API dans le trousseau du système), `bubblewrap` (sandbox) et `alsa-utils` (dictée).
 
 ### Windows
-Windows 10 ou 11, 64 bits. Dès la publication de la 5.0.4, dans PowerShell, sans droits administrateur :
+Windows 10 ou 11, 64 bits. Dans PowerShell, sans droits administrateur :
 ```powershell
 irm https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.ps1 | iex
 ```
-D'ici là, les `.exe` compilés sont dans l'onglet [Actions](https://github.com/ManBoyx/poe-neural-code/actions/workflows/compiler.yml) : ouvre la dernière
-exécution verte, puis `eclipse-5.0.4` dans « Artifacts » (compte GitHub nécessaire). Différences avec Linux : [docs/WINDOWS.md](docs/WINDOWS.md).
+Différences avec Linux : [docs/WINDOWS.md](docs/WINDOWS.md).
+
+### Application de bureau
+| Système | Fichiers |
+|---|---|
+| Linux | [AppImage](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_amd64.AppImage) · [deb](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_amd64.deb) · [rpm](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x86_64.rpm) |
+| Windows | [installateur .exe](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64-setup.exe) · [MSI](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64.msi) · [portable](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64_portable.zip) |
+
+Les fichiers Windows ne sont pas signés : SmartScreen avertit au premier lancement (« Informations complémentaires », puis « Exécuter quand même »).
 
 Toute version Linux a son `.exe`, pour le terminal comme pour l'application de bureau.
 
@@ -67,9 +74,8 @@ Pour signaler une faille : [SECURITY.md](SECURITY.md).
 ## État des autres versions
 | Version | État |
 |---|---|
-| Terminal, Linux x86-64 | publiée (5.0.3) |
-| Terminal, Windows x86-64 | prête dans la 5.0.4 (`Eclipse.exe`), pas encore publiée |
-| Application de bureau | version 5 compilée pour Linux et Windows (`.exe`), pas encore publiée |
+| Terminal, Linux et Windows (`.exe`) | publiée (5.0.4) |
+| Application de bureau, Linux et Windows (`.exe`) | publiée (5.0.4) ; pas encore de mise à jour automatique |
 | Android | écrite et testée à part (`android/`), pas encore reliée à la version 5 ni publiée |
 | macOS | pas encore disponible pour la version 5 |
 | Python (0.x à 4.x) | ancienne version, plus publiée : [documentation d'archive](docs/ANCIENNE-VERSION-PYTHON.md) |

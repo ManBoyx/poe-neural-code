@@ -15,7 +15,7 @@ import { createHash } from "node:crypto"
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { launchable } from "./proc"
-import { mergeEnv } from "./windows"
+import { isWin, mergeEnv } from "./windows"
 import { dataDir } from "./paths"
 
 export interface McpServerConfig {
@@ -76,9 +76,12 @@ export function trackedFiles(cwd: string, cfg: McpServerConfig): string[] {
   }
   const parts = [cfg.command, ...(cfg.args ?? [])].flatMap((x) => (x ? [x, ...(x.includes("=") ? [x.slice(x.indexOf("=") + 1)] : [])] : []))
   // programme donné par son seul nom : celui que le PATH du serveur désigne peut être dans le projet
-  if (cfg.command && !/[\\/]/.test(cfg.command)) {
-    const found = Bun.which(cfg.command, { PATH: mergeEnv(process.env, cfg.env ?? {}).PATH ?? "", cwd })
+  if (cfg.command) {
+    const PATH = mergeEnv(process.env, cfg.env ?? {}).PATH ?? ""
+    const found = /[\\/]/.test(cfg.command) ? null : Bun.which(cfg.command, { PATH, cwd })
     if (found) parts.push(found)
+    // sous Windows, un lanceur « .cmd » désigne un script, lancé directement : c'est lui aussi qu'on approuve
+    try { if (isWin) parts.push(...launchable([cfg.command], cwd, PATH)) } catch {}
   }
   for (const part of parts) {
     // résolution physique, comme le fera le processus lancé (un « .. » après un lien suit la cible du lien) :
