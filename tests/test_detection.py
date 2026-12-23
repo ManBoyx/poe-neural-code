@@ -17,13 +17,19 @@ from poe_neural_code import credentials, variants
 from poe_neural_code.config import Config, load_config, save_config
 from poe_neural_code.provider.base import ParamSpec
 
-REDUCED = "/usr/bin:/bin"  # PATH d'une session graphique (AppImage lancée depuis le menu) : ni ~/.local/bin ni ~/.opencode/bin
+REDUCED = os.pathsep.join(["/usr/bin", "/bin"])  # PATH d'une session graphique (AppImage lancée depuis le menu) : ni ~/.local/bin ni ~/.opencode/bin
+
+
+unix_only = pytest.mark.skipif(sys.platform == "win32", reason="shell de connexion, liens symboliques ou script shell")
 
 
 def exe(path: Path, body: str = "echo v1.0.0") -> Path:
-    if sys.platform == "win32":
-        pytest.skip("faux agent : script shell")
     path.parent.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "win32":  # comme les agents installés par npm : un .cmd (« echo … » seulement)
+        assert body.startswith("echo ") and "\n" not in body
+        path = path.with_name(path.name + ".cmd")
+        path.write_text(f"@{body}\n")
+        return path
     path.write_text(f"#!/bin/sh\n{body}\n")
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     return path
@@ -39,6 +45,7 @@ def by_id(found):
     return {d.adapter.id: d for d in found}
 
 
+@unix_only
 def test_reduced_path_like_appimage_finds_agents_via_shell_path(tmp_path, monkeypatch):
     shell_bin = tmp_path / "shell-bin"
     exe(shell_bin / "opencode", "echo opencode v2.1.4")
@@ -52,6 +59,7 @@ def test_reduced_path_like_appimage_finds_agents_via_shell_path(tmp_path, monkey
     assert not found["opencode"].installed and "« opencode » introuvable" in found["opencode"].reason
 
 
+@unix_only
 def test_program_in_local_bin_found_with_reduced_path_and_symlink_followed(tmp_path):
     home = tmp_path / "home"
     target = exe(home / ".local" / "share" / "claude" / "versions" / "2.1.325", "echo '2.1.325 (Claude Code)'")
@@ -76,6 +84,7 @@ def test_absent_program_is_listed_greyed_with_reason(tmp_path):
     assert j["installed"] is False and j["path"] is None and j["reason"]
 
 
+@unix_only
 def test_one_crashing_or_hanging_agent_never_blocks_the_others(tmp_path, monkeypatch):
     b = tmp_path / "bin"
     exe(b / "gemini", "sleep 30")  # --version ne répond jamais
@@ -126,6 +135,7 @@ def test_set_agent_path_validates_and_persists(tmp_path):
     assert CX.set_agent_path("inconnu", "/bin/sh")[0] is False
 
 
+@unix_only
 def test_shell_path_read_from_login_shell_with_noise_and_timeout(tmp_path, monkeypatch, full_scan):
     fake = exe(tmp_path / "zsh", 'echo "bienvenue, fastfetch…"; printf "__ECLIPSE_PATH__/a/bin:/b/bin__ECLIPSE_PATH__"; echo fin')
     monkeypatch.setenv("SHELL", str(fake))

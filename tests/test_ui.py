@@ -25,7 +25,7 @@ def text_of(w):
         return v
     if isinstance(v, _T):
         return v.plain
-    con = Console(width=120, record=True, color_system=None, file=io.StringIO())
+    con = Console(width=120, record=True, color_system=None, file=io.StringIO(), legacy_windows=False)
     con.print(v)
     return con.export_text()
 

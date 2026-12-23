@@ -34,7 +34,7 @@ def text_of(w):
         return v
     if isinstance(v, _T):
         return v.plain
-    con = Console(width=120, record=True, color_system=None, file=io.StringIO())
+    con = Console(width=120, record=True, color_system=None, file=io.StringIO(), legacy_windows=False)
     con.print(v)
     return con.export_text()
 
@@ -200,7 +200,7 @@ def test_help_lists_every_opencode_command(tmp_path):
         await say(pilot, app, "/help")
         assert await until(pilot, lambda: type(app.screen).__name__ == "InfoScreen")
         from rich.console import Console
-        con = Console(width=160, record=True, file=io.StringIO())
+        con = Console(width=160, record=True, file=io.StringIO(), legacy_windows=False)
         con.print(app.screen.r)
         out = con.export_text()
         for c in ["connect", "compact", "editor", "exit", "export", "help", "init", "models", "new", "redo", "sessions", "themes", "thinking", "undo", "update"]:

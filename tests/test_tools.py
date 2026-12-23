@@ -1,5 +1,7 @@
 import asyncio
 import os
+import shlex
+import subprocess
 import sys
 import time
 
@@ -119,16 +121,30 @@ def test_command_runs_in_project_root(tmp_path):
     assert str(tmp_path.resolve()) in r.output
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="syntaxe et signaux Unix")
+PYTHON = f'& "{sys.executable}"' if sys.platform == "win32" else shlex.quote(sys.executable)  # dans une commande : PowerShell ou bash
+
+
+def _alive(pid: int) -> bool:
+    if sys.platform == "win32":  # os.kill(pid, 0) y enverrait un vrai signal
+        return str(pid) in subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True).stdout.split()
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
 def test_command_timeout_kills_process_tree(tmp_path):
-    ctx = make_ctx(tmp_path)
+    (tmp_path / "parent.py").write_text("import subprocess, sys\n"
+                                        "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+                                        "open('pid', 'w').write(str(p.pid))\np.wait()\n")
+    delay = 6 if sys.platform == "win32" else 2  # PowerShell met plus de temps à démarrer
     t0 = time.time()
-    r = run(RunCommand().run({"command": f"sleep 30 & echo $! > {tmp_path}/pid; wait", "timeout_s": 1}, ctx))
-    assert not r.ok and "délai" in r.output and time.time() - t0 < 10
+    r = run(RunCommand().run({"command": f"{PYTHON} parent.py", "timeout_s": delay}, make_ctx(tmp_path)))
+    assert not r.ok and "délai" in r.output and time.time() - t0 < delay + 9
     pid = int((tmp_path / "pid").read_text())
     time.sleep(0.3)
-    with pytest.raises(ProcessLookupError):
-        os.kill(pid, 0)  # le petit-fils a bien été tué (groupe de processus)
+    assert not _alive(pid)  # le petit-fils a bien été tué (groupe de processus, ou taskkill /T sous Windows)
 
 
 def test_command_cancel(tmp_path):
@@ -147,7 +163,8 @@ def test_command_cancel(tmp_path):
 
 
 def test_command_output_truncated(tmp_path):
-    r = run(RunCommand().run({"command": "yes x | head -c 100000"}, make_ctx(tmp_path)))
+    (tmp_path / "long.py").write_text("print('x' * 100000)")
+    r = run(RunCommand().run({"command": f"{PYTHON} long.py"}, make_ctx(tmp_path)))
     assert "tronquée" in r.output and len(r.output) < 30_000
 
 

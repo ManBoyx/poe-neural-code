@@ -179,15 +179,21 @@ def test_api_helper_without_key_is_reported(tmp_path, monkeypatch):
     assert sv.budget.conn.execute("SELECT COUNT(*) n FROM reservations WHERE state='held'").fetchone()["n"] == 0
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="faux agent : script shell")
 def test_claude_as_helper_text_only_with_measured_usage(tmp_path, monkeypatch):
     sc = tmp_path / "scc.json"
     sc.write_text(json.dumps([init(tools=[]), assistant("Préférez la radix sort."), result(inp=10, cc=500, cr=0, out=40, cost=0.002)]))
     monkeypatch.setenv("FAKE_CLAUDE_SCENARIO", str(sc))
     monkeypatch.setenv("FAKE_CLAUDE_LOG", str(tmp_path / "clog.jsonl"))
-    wrapper = tmp_path / "claude-wrapper"
-    wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE_CLAUDE}" "$@"\n')
-    wrapper.chmod(0o755)
+    if sys.platform == "win32":  # comme une installation npm : un .cmd qui désigne un script lancé par Node
+        wrapper = tmp_path / "claude-wrapper.cmd"
+        wrapper.write_text('@"node" "%~dp0\\claude-wrapper.js" %*\n')
+        (tmp_path / "claude-wrapper.js").write_text(
+            f"const r = require('child_process').spawnSync({json.dumps(sys.executable)}, [{json.dumps(FAKE_CLAUDE)}, ...process.argv.slice(2)], {{ stdio: 'inherit' }});\n"
+            "process.exit(r.status ?? 1);\n", encoding="utf-8")
+    else:
+        wrapper = tmp_path / "claude-wrapper"
+        wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE_CLAUDE}" "$@"\n')
+        wrapper.chmod(0o755)
     sv, ev, asked, log = mk(tmp_path, monkeypatch, [[tc("ask_helper", {"helper": "claude", "prompt": "Meilleur tri ?"})], [TextDelta("ok")]], helpers=("claude",), claude_bin=str(wrapper))
     go(sv)
     assert "radix sort" in sv.provider.calls[1]["messages"][-1]["content"]
