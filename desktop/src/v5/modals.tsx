@@ -1,6 +1,6 @@
 /** Fenêtres : choix du modèle, réglages, consommation, projet, autorisation, sous-agent, image en grand. */
 import type { ComponentChildren } from "preact";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { get, post, type AgentLimits, type Choice, type EngineState, type ModelsPayload, type Usage } from "./api";
 import { usageBars } from "./chart";
 import { I } from "./icons";
@@ -8,7 +8,7 @@ import { renderMarkdown } from "./markdown";
 import { CG_LABEL, type CgAgentId, type Sub } from "./thread";
 
 export function Modal(p: { title: string; onClose: () => void; children: ComponentChildren; wide?: boolean }) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && p.onClose();
     addEventListener("keydown", k);
     return () => removeEventListener("keydown", k);
@@ -355,7 +355,7 @@ export function ProjectChooser({ st, propose, onClose, onDone, toast }: { st: En
 // ------------------------------------------------------------------ autorisation demandée par un modèle ou un agent
 export function PermModal({ perm, onDecide }: { perm: { id: number; req: { tool: string; kind: string; summary: string; detail?: string; destructive?: boolean; outside?: boolean } }; onDecide: (d: "once" | "session" | "deny") => void }) {
   const r = perm.req;
-  useEffect(() => {
+  useLayoutEffect(() => { // avant l'affichage : un Échap tapé dès que la fenêtre se voit est pris en compte
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onDecide("deny"); };
     addEventListener("keydown", k);
     return () => removeEventListener("keydown", k);

@@ -204,6 +204,18 @@ def test_echap_refuse_une_modification(work, bench):
     assert not (bench.projects / "demo" / "note.md").exists()
 
 
+def test_echap_des_l_apparition_de_la_demande(work, bench):
+    """Échap à l'instant même où la demande entre dans la page : refusé, pas perdu."""
+    work.evaluate("""() => new MutationObserver((_, o) => {
+        if (!document.querySelector('[role=alertdialog]')) return;
+        o.disconnect();
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    }).observe(document.body, { childList: true, subtree: true })""")
+    send(work, "Écris la note")
+    expect(answer(work)).to_contain_text("modification refusée par l'utilisateur", timeout=SLOW)
+    assert not (bench.projects / "demo" / "note.md").exists()
+
+
 def test_autorisation_pour_la_session(work, bench):
     send(work, "Écris la note")
     work.get_by_role("button", name="Toujours pour cette session").click(timeout=SLOW)
