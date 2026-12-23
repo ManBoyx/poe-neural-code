@@ -115,7 +115,7 @@ def test_manual_path_has_priority_invalid_one_falls_back_with_warning(tmp_path):
     found = by_id(CA.detect(dirs=[(str(b), CA.SRC_PATH)], config=Config(agent_paths={"claude": str(manual)})))
     assert found["claude"].path == str(manual) and found["claude"].source == CA.SRC_MANUAL
     found = by_id(CA.detect(dirs=[(str(b), CA.SRC_PATH)], config=Config(agent_paths={"claude": str(tmp_path / "absent")})))
-    assert found["claude"].path == str(auto) and "chemin indiqué à la main ignoré" in found["claude"].reason
+    assert Path(found["claude"].path) == auto and "chemin indiqué à la main ignoré" in found["claude"].reason
     # ancien réglage claude_bin : même effet
     found = by_id(CA.detect(dirs=[], config=Config(claude_bin=str(manual))))
     assert found["claude"].source == CA.SRC_MANUAL
@@ -169,7 +169,7 @@ def test_runner_uses_detected_binary_not_bare_name(tmp_path, monkeypatch):
     proj.mkdir()
     sv = create_services(proj, provider=FakeProvider([]), config=Config())
     sv.set_mode("cli:opencode")
-    assert sv.delegated_runner().binary == str(oc)
+    assert Path(sv.delegated_runner().binary) == oc
 
 
 def test_claude_runner_keeps_replaced_command():

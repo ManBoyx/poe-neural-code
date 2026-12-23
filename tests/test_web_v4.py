@@ -1,8 +1,7 @@
 """Moteur du desktop (4.0.0) : Connexions en 3 blocs, chemin manuel, commandes « / » du CLI, effort rapide/normal/profond."""
-import stat
-
 from poe_neural_code.config import load_config
 from poe_neural_code.provider.base import ModelInfo, ParamSpec
+from tests.test_detection import exe
 from tests.test_web import AUTH, setup, wait  # noqa: F401  (fixture)
 
 
@@ -29,9 +28,7 @@ def test_agent_path_endpoint_and_selecting_missing_agent_refused(setup, tmp_path
     open_project(c, hub, proj)
     r = c.post("/api/connect", headers=AUTH, json={"target": "cli:kiro"}).json()
     assert r["ok"] is False and "introuvable" in r["message"] and hub.sv.mode != "cli:kiro"
-    f = tmp_path / "kiro-cli"
-    f.write_text("#!/bin/sh\necho kiro 1.0\n")
-    f.chmod(f.stat().st_mode | stat.S_IXUSR)
+    f = exe(tmp_path / "kiro-cli", "echo kiro 1.0")
     assert c.post("/api/agent_path", headers=AUTH, json={"agent": "kiro", "path": str(tmp_path / "absent")}).status_code == 400
     r = c.post("/api/agent_path", headers=AUTH, json={"agent": "kiro", "path": str(f)}).json()
     assert r["ok"] and r["agent"]["installed"] and r["agent"]["source"] == "chemin indiqué à la main"
