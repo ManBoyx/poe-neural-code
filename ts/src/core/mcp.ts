@@ -15,7 +15,7 @@ import { createHash } from "node:crypto"
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { launchable } from "./proc"
-import { isWin, mergeEnv } from "./windows"
+import { isWin, mergeEnv, shimScript } from "./windows"
 import { dataDir } from "./paths"
 
 export interface McpServerConfig {
@@ -80,10 +80,15 @@ export function trackedFiles(cwd: string, cfg: McpServerConfig): string[] {
     const PATH = mergeEnv(process.env, cfg.env ?? {}).PATH ?? ""
     const found = /[\\/]/.test(cfg.command) ? null : Bun.which(cfg.command, { PATH, cwd })
     if (found) parts.push(found)
-    // sous Windows, un lanceur « .cmd » désigne un script, lancé directement : c'est lui aussi qu'on approuve
-    try { if (isWin) parts.push(...launchable([cfg.command], cwd, PATH)) } catch {}
+    if (isWin) {
+      // un lanceur « .cmd » désigne un script, lancé directement par Node : tous deux font partie de ce qu'on approuve,
+      // le script même quand Node est introuvable pour l'instant
+      try { parts.push(shimScript(found ?? resolve(cwd, cfg.command)) ?? "") } catch {}
+      try { parts.push(...launchable([cfg.command], cwd, PATH)) } catch {}
+    }
   }
   for (const part of parts) {
+    if (!part) continue
     // résolution physique, comme le fera le processus lancé (un « .. » après un lien suit la cible du lien) :
     // pas de normalisation lexicale avant realpath
     let real: string

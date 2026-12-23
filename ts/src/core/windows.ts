@@ -55,6 +55,11 @@ export function windowsShellNote(shell: WindowsShell = windowsShell()): string {
 // Lignes de lancement écrites par npm, pnpm et yarn : "%dp0%\node_modules\…\codex.js" %*
 const SHIM = /"%(?:~dp0|dp0%)\\?([^"%\r\n]+?\.(?:[cm]?js|exe))"\s+%\*/i
 export const shimTarget = (text: string): string | undefined => text.match(SHIM)?.[1]
+/** Chemin complet du script ou du programme que désigne un lanceur « .cmd » ; rien pour un autre fichier. */
+export function shimScript(path: string): string | undefined {
+  const target = /\.(cmd|bat)$/i.test(path) ? shimTarget(readFileSync(path, "utf8")) : undefined
+  return target && win32.resolve(win32.dirname(path), target)
+}
 
 /**
  * Commande prête à lancer sous Windows : chemin complet du programme (jamais le dossier courant), et pour un lanceur
@@ -76,12 +81,10 @@ function resolveArgv(cmd: string[], cwd: string, which: Which): string[] {
   // sans extension, Windows choisirait lui-même le fichier : celui qui a été montré et approuvé doit être celui qui est lancé
   if (isPath && !isWindowsProgram(path)) throw new Error(`${name} : indiquez le nom complet du programme, avec .exe, .cmd ou .bat`)
   if (!/\.(cmd|bat)$/i.test(path)) return [path, ...args]
-  const target = shimTarget(readFileSync(path, "utf8"))
-  if (target) {
-    const dir = win32.dirname(path)
-    const script = win32.resolve(dir, target)
+  const script = shimScript(path)
+  if (script) {
     if (/\.exe$/i.test(script)) return [script, ...args]
-    const local = win32.join(dir, "node.exe")
+    const local = win32.join(win32.dirname(path), "node.exe")
     const node = existsSync(local) ? local : which("node")
     if (!node) throw new Error(`Node.js est introuvable : ${win32.basename(path)} en a besoin`)
     return [node, script, ...args]

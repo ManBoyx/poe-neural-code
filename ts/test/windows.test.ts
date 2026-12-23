@@ -6,7 +6,7 @@ import { join } from "node:path"
 import { isDestructive } from "../src/core/permissions"
 import { runCmd } from "../src/core/proc"
 import { isProtected } from "../src/core/protect"
-import { badWindowsPath, isWin, mergeEnv, shimTarget, WINDOWS_ADMIN_RE, windowsCommand, windowsDirs, windowsShell, windowsShellNote } from "../src/core/windows"
+import { badWindowsPath, isWin, mergeEnv, shimScript, shimTarget, WINDOWS_ADMIN_RE, windowsCommand, windowsDirs, windowsShell, windowsShellNote } from "../src/core/windows"
 import { alive, fakeProgram } from "./aide"
 
 let dir: string
@@ -20,6 +20,7 @@ describe("règles", () => {
     expect(shimTarget('"%dp0%\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe"   %*')).toBe("node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe")
     expect(shimTarget('  node  "%~dp0\\..\\outil\\cli.mjs" %*')).toBe("..\\outil\\cli.mjs")
     expect(shimTarget("@echo off\r\npython outil.py %*")).toBeUndefined()
+    expect(shimScript("C:\\absent\\outil.exe")).toBeUndefined() // seuls les lanceurs .cmd et .bat sont lus
   })
   test("PowerShell 7 d'abord, sinon 5.1 ; le modèle est prévenu de la syntaxe", () => {
     expect(windowsShell((n) => (n === "pwsh" ? "C:\\pwsh.exe" : null))).toEqual({ exe: "C:\\pwsh.exe", label: "PowerShell 7" })
