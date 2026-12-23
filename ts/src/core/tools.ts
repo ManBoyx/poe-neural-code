@@ -4,11 +4,13 @@
  * Chaque écriture et chaque commande passe par les permissions ; la sortie d'une commande est bornée.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs"
-import { dirname, isAbsolute, join, relative, resolve } from "node:path"
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { isDestructive, type Permissions } from "./permissions"
 import { runCmd } from "./proc"
 import { guard, sandboxFor, wrap } from "./sandbox"
 import { isProtected } from "./protect"
+import { searchCommand } from "./search"
+import { badWindowsPath, isWin, windowsCommand, windowsShellNote, WINDOWS_ADMIN_RE } from "./windows"
 import type { Kind, Memory } from "./memory"
 import type { McpManager } from "./mcp"
 import type { Skill } from "./extensions"
@@ -83,9 +85,11 @@ export const READ_ONLY_TOOLS = new Set(["read_file", "list_dir", "search_files",
 
 /** Outils proposés au modèle : intégrés (skill et ask_helper seulement s'ils servent), puis ceux des serveurs MCP. */
 export function openAiTools(env?: Pick<ToolEnv, "skills" | "mcp" | "helpers">) {
+  const describe = (d: (typeof TOOL_DEFS)[number]) =>
+    d.name === "ask_helper" && env?.helpers ? `${d.description} Disponibles : ${env.helpers.map((h) => h.id).join(", ")}.` : d.name === "run_command" && isWin ? d.description + windowsShellNote() : d.description
   return [
     ...TOOL_DEFS.filter((d) => (d.name !== "skill" || env?.skills?.length) && (d.name !== "ask_helper" || env?.helpers?.length))
-      .map((d) => ({ type: "function", function: { name: d.name, description: d.name === "ask_helper" && env?.helpers ? `${d.description} Disponibles : ${env.helpers.map((h) => h.id).join(", ")}.` : d.description, parameters: d.parameters } })),
+      .map((d) => ({ type: "function", function: { name: d.name, description: describe(d), parameters: d.parameters } })),
     ...(env?.mcp?.openAiTools() ?? []),
   ]
 }
@@ -107,17 +111,19 @@ function realish(p: string): string {
   let cur = p
   const tail: string[] = []
   while (!existsSync(cur) && dirname(cur) !== cur) {
-    tail.unshift(cur.slice(dirname(cur).length + 1))
+    tail.unshift(basename(cur))
     cur = dirname(cur)
   }
   try {
-    return join(realpathSync(cur), ...tail)
+    return join(realpathSync.native(cur), ...tail)
   } catch {
     return p
   }
 }
 
 export function locate(env: ToolEnv, p: string): { abs: string; outside: boolean; rel: string } {
+  const bad = isWin && badWindowsPath(p)
+  if (bad) throw new Error(bad)
   const abs = realish(isAbsolute(p) ? p : resolve(env.roots[0], p))
   const root = env.roots.find((r) => {
     const rr = realish(r)
@@ -162,7 +168,7 @@ export async function runTool(env: ToolEnv, call: ToolCall): Promise<ToolResult>
         if (!(await env.perms.authorize({ tool: "read_file", kind: "read", summary: l.rel, outside: l.outside, grantKey: "read-outside" }))) return { ok: false, output: "lecture refusée" }
         if (!existsSync(l.abs)) return { ok: false, output: `fichier introuvable : ${a.path}` }
         if (statSync(l.abs).size > 2_000_000) return { ok: false, output: "fichier trop gros (plus de 2 Mo)" }
-        const lines = readFileSync(l.abs, "utf8").split("\n")
+        const lines = readFileSync(l.abs, "utf8").split(/\r?\n/)
         const off = Math.max(0, (a.offset ?? 1) - 1)
         const lim = Math.min(a.limit ?? 2000, 2000)
         const out = lines.slice(off, off + lim).map((x, i) => `${String(off + i + 1).padStart(5)}  ${x}`).join("\n")
@@ -175,11 +181,12 @@ export async function runTool(env: ToolEnv, call: ToolCall): Promise<ToolResult>
         return { ok: true, output: es.slice(0, 500).map((e) => (e.isDirectory() ? e.name + "/" : e.name)).join("\n") || "(vide)" }
       }
       case "search_files": {
-        const args = Bun.which("rg") ? ["rg", "-n", "--no-heading", "--max-count", "20", "-S", ...(a.glob ? ["-g", a.glob] : []), "--", a.pattern, "."]
+        const args = !Bun.which("rg") && (isWin || !Bun.which("grep")) ? searchCommand(env.roots[0], String(a.pattern ?? ""), a.glob) : Bun.which("rg") ? ["rg", "-n", "--no-heading", "--max-count", "20", "-S", ...(a.glob ? ["-g", a.glob] : []), "--", a.pattern, "."]
                                      : ["grep", "-rnI", ...(a.glob ? [`--include=${a.glob}`] : []), "-e", a.pattern, "."]
         const r = await runCmd(args, { cwd: env.roots[0], timeoutMs: 30_000, signal: env.signal })
         const out = r.out.split("\n").slice(0, 200).join("\n")
-        return { ok: r.code === 0 || r.code === 1, output: out || "aucun résultat" }
+        if (r.timedOut) return { ok: false, output: "recherche arrêtée après 30 s : précisez le motif ou le glob" }
+        return { ok: r.code === 0 || r.code === 1, output: out || (r.code === 2 && r.err.trim().slice(0, 500)) || "aucun résultat" }
       }
       case "write_file":
       case "edit_file": {
@@ -190,10 +197,14 @@ export async function runTool(env: ToolEnv, call: ToolCall): Promise<ToolResult>
         if (call.name === "write_file") after = String(a.content ?? "")
         else {
           if (!existsSync(l.abs)) return { ok: false, output: `fichier introuvable : ${a.path}` }
-          const n = before.split(String(a.old)).length - 1
+          // fichier aux fins de ligne Windows : le modèle recopie le passage avec de simples « \n »
+          const crlf = before.includes("\r\n") && (!/(^|[^\r])\n/.test(before) || !before.includes(String(a.old)))
+          const eol = (x: unknown) => (crlf ? String(x).replace(/\r?\n/g, "\r\n") : String(x))
+          const [old, neuf] = [eol(a.old), eol(a.new)]
+          const n = before.split(old).length - 1
           if (n === 0) return { ok: false, output: "passage « old » introuvable dans le fichier (il doit être copié exactement)" }
           if (n > 1) return { ok: false, output: `passage « old » présent ${n} fois : ajoutez du contexte pour qu'il soit unique` }
-          after = before.replace(String(a.old), () => String(a.new))
+          after = before.replace(old, () => neuf)
         }
         const diff = unifiedDiff(l.rel, before, after)
         const ok = await env.perms.authorize({ tool: call.name, kind: "write", summary: `${existsSync(l.abs) ? "modifier" : "créer"} ${l.rel}`, detail: diff, outside: l.outside, grantKey: `write:${l.rel}` })
@@ -206,11 +217,11 @@ export async function runTool(env: ToolEnv, call: ToolCall): Promise<ToolResult>
         const cmd = String(a.command ?? "").trim()
         if (!cmd) return { ok: false, output: "commande vide" }
         if (isProtected(env.roots[0])) return { ok: false, output: "refusé : le dossier de travail est un dossier d'Eclipse. Ouvrez un projet (/projet NOM)." }
-        if (ROOT_RE.test(cmd)) return { ok: false, output: "sudo n'est pas permis aux modèles : lancez la commande vous-même si elle est nécessaire" }
+        if (ROOT_RE.test(cmd) || (isWin && WINDOWS_ADMIN_RE.test(cmd))) return { ok: false, output: `sudo n'est pas permis aux modèles${isWin ? " (runas non plus)" : ""} : lancez la commande vous-même si elle est nécessaire` }
         const confined = sandboxFor(env.perms.mode, !!env.sandbox)
-        const ok = await env.perms.authorize({ tool: "run_command", kind: "exec", summary: cmd, detail: cmd, destructive: isDestructive(cmd), confined, grantKey: `exec:${confined ? "enfermée" : "libre"}:${cmd.split(/\s+/)[0]}` })
+        const ok = await env.perms.authorize({ tool: "run_command", kind: "exec", summary: cmd, detail: cmd, destructive: isDestructive(cmd), confined, grantKey: `exec:${confined ? "enfermée" : "libre"}:${isWin ? `${env.roots[0]}:${cmd}` : cmd.split(/\s+/)[0]}` }) // Windows, sans sandbox : « toujours » ne vaut que pour cette commande exacte, dans ce projet
         if (!ok) return { ok: false, output: "commande refusée par l'utilisateur" }
-        let sh = process.platform === "win32" ? ["cmd", "/c", cmd] : [process.env.SHELL?.endsWith("zsh") ? "zsh" : "bash", "-lc", cmd]
+        let sh = isWin ? windowsCommand(cmd) : [process.env.SHELL?.endsWith("zsh") ? "zsh" : "bash", "-lc", cmd]
         sh = confined ? wrap(sh, env.roots, env.roots[0]) : guard(sh, env.roots[0])
         const r = await runCmd(sh, { cwd: env.roots[0], timeoutMs: Math.min(3600, a.timeout_s ?? 120) * 1000, signal: env.signal })
         let out = (r.out + (r.err ? (r.out ? "\n" : "") + r.err : "")).trim()

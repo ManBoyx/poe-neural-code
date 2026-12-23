@@ -7,6 +7,7 @@ import { Memory } from "../src/core/memory"
 import { Permissions } from "../src/core/permissions"
 import { runTool } from "../src/core/tools"
 import { runAgent } from "../src/core/agents"
+import { isWin } from "../src/core/windows"
 
 let dir: string
 beforeEach(() => {
@@ -42,7 +43,7 @@ test("même en bypass total, un modèle ne peut pas écrire dans Eclipse", async
   const mem = new Memory(join(dir, "m.db"))
   const perms = new Permissions(async () => "once")
   perms.bypassVerified = true
-  perms.setMode("bypass-total")
+  if (!isWin) perms.setMode("bypass-total") // Windows : pas de bypass, chaque action est acceptée une par une
   const env = { roots: [eclipseRoot()], perms, memory: mem, districtId: mem.district(dir), todos: [] }
   const r = await runTool(env, { id: "1", name: "write_file", args: JSON.stringify({ path: "pirate.txt", content: "x" }) })
   expect(r.ok).toBe(false)
@@ -70,10 +71,10 @@ test("une copie des sources d'Eclipse est protégée où qu'elle soit (exécutab
   writeFileSync(join(cli, "src", "core", "protect.ts"), "// copie")
   writeFileSync(join(cli, "src", "core", "cg.ts"), "// copie")
   expect(isProtected(join(cli, "package.json"))).toBe(true)
-  expect(guardPaths()).toContain(realpathSync(cli))
+  expect(guardPaths()).toContain(realpathSync.native(cli))
   expect(isProtected(join(copy, "README.md"))).toBe(true)
   expect(isProtected(join(copy, "ts", "src", "nouveau", "fichier.ts"))).toBe(true)
   expect(listProjects().some((p) => p.name === "eclipse-copie")).toBe(false)
   expect(isProtected(join(dir, "Projets", "snake", "main.ts"))).toBe(false)
-  expect(guardPaths()).toContain(realpathSync(copy))
+  expect(guardPaths()).toContain(realpathSync.native(copy))
 })

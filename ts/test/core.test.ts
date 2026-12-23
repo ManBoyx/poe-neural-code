@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { delimiter, join } from "node:path"
 import { AGENTS, detect, locate } from "../src/core/detect"
 import { parsePoe, PROVIDERS } from "../src/core/providers"
-import { getKey, setRunner, run } from "../src/core/secrets"
+import { deleteKey, getKey, setKey, setRunner, setVault } from "../src/core/secrets"
 import { choose, load, save } from "../src/core/store"
 import { streamChat } from "../src/core/chat"
+import { isWin } from "../src/core/windows"
+import { fakeProgram, nodeDir, restoreEnv } from "./aide"
 
 let dir: string
 const env0 = { ...process.env }
@@ -17,17 +19,12 @@ beforeEach(() => {
 })
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
-  process.env = { ...env0 }
-  setRunner(run)
+  restoreEnv(env0)
+  setRunner()
+  setVault()
 })
 
-function fakeExe(d: string, name: string, script = "#!/bin/sh\necho " + name + " 1.2.3\n") {
-  mkdirSync(d, { recursive: true })
-  const p = join(d, name)
-  writeFileSync(p, script)
-  chmodSync(p, 0o755)
-  return p
-}
+const fakeExe = (d: string, name: string, js = `console.log("${name} 1.2.3")`) => fakeProgram(d, name, js)
 
 describe("catalogue Poe", () => {
   test("garde tous les modèles, y compris ceux qui ne produisent qu'une image, une vidéo ou un son", () => {
@@ -71,6 +68,19 @@ describe("trousseau", () => {
     const ok = await getKey("poe", "POE_API_KEY")
     expect(ok.ok && ok.key).toBe("abc")
   })
+  test("coffre de Windows : enregistrer, lire, retirer ; une erreur garde sa raison", async () => {
+    const kept = new Map<string, string>()
+    setVault({ get: async (n) => kept.get(n) ?? null, set: async (n, v) => void kept.set(n, v), delete: async (n) => kept.delete(n) })
+    expect(await getKey("poe")).toEqual({ ok: false, missing: true, reason: "aucune clé enregistrée" })
+    expect((await setKey("poe", " abc\n")).ok).toBe(true)
+    expect(await getKey("poe")).toEqual({ ok: true, key: "abc", source: "trousseau" })
+    expect((await deleteKey("poe")).ok).toBe(true)
+    expect((await deleteKey("poe")).ok).toBe(false)
+    const broken = async () => { throw new Error("accès refusé") }
+    setVault({ get: broken, set: broken, delete: broken })
+    expect(await getKey("poe")).toEqual({ ok: false, missing: false, reason: "erreur du trousseau : accès refusé" })
+    expect(await setKey("poe", "abc")).toEqual({ ok: false, message: "erreur du trousseau : accès refusé" })
+  })
 })
 
 describe("détection des agents", () => {
@@ -89,11 +99,11 @@ describe("détection des agents", () => {
   })
   test("un agent qui plante ou ne répond pas ne bloque pas les autres", async () => {
     const bin = join(dir, "bin")
-    fakeExe(bin, "codex", "#!/bin/sh\nexit 3\n")
-    fakeExe(bin, "gemini", "#!/bin/sh\n/bin/sleep 5\n")
+    fakeExe(bin, "codex", "process.exit(3)")
+    fakeExe(bin, "gemini", "setTimeout(() => {}, 5000)")
     fakeExe(bin, "opencode")
-    process.env.PATH = bin
-    const d = await detect({ withVersion: true, timeoutMs: 500 })
+    process.env.PATH = isWin ? bin + delimiter + nodeDir : bin // les lanceurs npm de Windows cherchent node dans le PATH
+    const d = await detect({ withVersion: true, timeoutMs: 1500 })
     expect(d.find((x) => x.id === "opencode")!.version).toBe("opencode 1.2.3")
     expect(d.find((x) => x.id === "gemini")!.versionError).toContain("sans réponse")
     expect(d.find((x) => x.id === "codex")!.installed).toBe(true)
@@ -144,6 +154,7 @@ describe("conversation en flux", () => {
 
 describe("processus", () => {
   test("délai dépassé : le programme et ses enfants sont tués, rien ne reste", async () => {
+    if (isWin) return // même essai avec un « job » dans windows.test.ts
     const { runCmd, liveCount } = await import("../src/core/proc")
     const t0 = Date.now()
     const r = await runCmd(["/bin/sh", "-c", "/bin/sleep 30 & /bin/sleep 30; echo fin"], { timeoutMs: 300 })

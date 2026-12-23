@@ -6,6 +6,9 @@ import { Memory } from "../src/core/memory"
 import { isDestructive, Permissions, type Decision, type Request } from "../src/core/permissions"
 import { Snapshots } from "../src/core/snapshots"
 import { runTool, type ToolEnv } from "../src/core/tools"
+import { runCmd } from "../src/core/proc"
+import { searchCommand, searchText } from "../src/core/search"
+import { isWin } from "../src/core/windows"
 
 let dir: string
 let proj: string
@@ -55,6 +58,32 @@ test("modification : diff montré, refus respecté, passage unique exigé", asyn
   expect((await call("edit_file", { path: "a.txt", old: "absent", new: "x" })).output).toContain("introuvable")
 })
 
+test("fichier aux fins de ligne Windows : lu sans « \\r », modifié sans mélanger les fins de ligne", async () => {
+  writeFileSync(join(proj, "w.txt"), "un\r\ndeux\r\ntrois\r\n")
+  expect((await call("read_file", { path: "w.txt" })).output).not.toContain("\r")
+  expect((await call("edit_file", { path: "w.txt", old: "un\ndeux", new: "1\n2" })).ok).toBe(true)
+  expect(readFileSync(join(proj, "w.txt"), "utf8")).toBe("1\r\n2\r\ntrois\r\n")
+  expect((await call("edit_file", { path: "w.txt", old: "trois", new: "3" })).ok).toBe(true)
+  expect(readFileSync(join(proj, "w.txt"), "utf8")).toBe("1\r\n2\r\n3\r\n")
+  await call("edit_file", { path: "w.txt", old: "3", new: "3\n4" }) // passage d'une ligne remplacé par deux
+  expect(readFileSync(join(proj, "w.txt"), "utf8")).toBe("1\r\n2\r\n3\r\n4\r\n")
+})
+
+test("recherche sans programme externe : même format, glob, dossiers ignorés, fichiers binaires sautés", async () => {
+  mkdirSync(join(proj, "src/profond"), { recursive: true })
+  mkdirSync(join(proj, "node_modules/x"), { recursive: true })
+  writeFileSync(join(proj, "src/profond/b.ts"), "const Mot = 1\r\nrien\n")
+  writeFileSync(join(proj, "node_modules/x/c.ts"), "mot")
+  writeFileSync(join(proj, "image.bin"), "mot\0")
+  expect(searchText(proj, "mot")).toBe("src/profond/b.ts:1:const Mot = 1")
+  expect(searchText(proj, "MOT")).toBe("") // une majuscule dans le motif : casse respectée
+  expect(searchText(proj, "un|mot", "*.txt")).toBe("a.txt:1:un")
+  // dans un second processus : même résultat, motif invalide expliqué
+  expect((await runCmd(searchCommand(proj, "un|mot", "*.txt"))).out).toBe("a.txt:1:un")
+  expect((await runCmd(searchCommand(proj, "("))).err).toContain("motif de recherche invalide")
+  expect((await call("search_files", { pattern: "deux" })).output).toMatch(/a\.txt:2:deux/)
+}, 30_000)
+
 test("modes : lecture seule refuse, modifications accepte sans demander, « toujours » retenu", async () => {
   env.perms.mode = "lecture"
   expect((await call("write_file", { path: "b.txt", content: "x" })).ok).toBe(false)
@@ -65,6 +94,12 @@ test("modes : lecture seule refuse, modifications accepte sans demander, « touj
   env.perms.mode = "demander"
   answer = "session"
   expect((await call("run_command", { command: "echo bonjour" })).output).toBe("bonjour")
+  if (isWin) { // sans sandbox : seule la même commande exacte est couverte
+    await call("run_command", { command: "echo bonjour" })
+    expect(asked.length).toBe(1)
+    await call("run_command", { command: "echo encore" })
+    return void expect(asked.length).toBe(2)
+  }
   expect((await call("run_command", { command: "echo encore" })).output).toBe("encore")
   expect(asked.length).toBe(1) // la seconde commande « echo » est couverte par « toujours pour cette session »
 })
@@ -72,6 +107,7 @@ test("modes : lecture seule refuse, modifications accepte sans demander, « touj
 test("bypass seulement après vérification ; sans enfermement possible, le destructif est confirmé ; sudo interdit", async () => {
   expect(() => env.perms.setMode("bypass")).toThrow()
   env.perms.bypassVerified = true
+  if (isWin) return void expect(() => env.perms.setMode("bypass")).toThrow("sandbox") // jamais sous Windows
   env.perms.setMode("bypass")
   expect((await call("run_command", { command: "echo ok" })).ok).toBe(true)
   expect(asked.length).toBe(0)
@@ -88,13 +124,23 @@ test("bypass seulement après vérification ; sans enfermement possible, le dest
 })
 
 test("commande : délai dépassé arrêté, sortie bornée", async () => {
-  env.perms.bypassVerified = true
-  env.perms.setMode("bypass-total")
   const r = await call("run_command", { command: "sleep 30", timeout_s: 1 })
   expect(r.ok).toBe(false)
   expect(r.output).toContain("délai de 1 s dépassé")
-  const big = await call("run_command", { command: "seq 1 100000" })
+  const big = await call("run_command", { command: isWin ? "1..20000" : "seq 1 100000" })
   expect(big.output).toContain("caractères coupés")
+}, 30_000)
+
+test("commande : déjà interrompue, elle n'est pas lancée ; un enfant échappé ne bloque pas l'arrêt", async () => {
+  const mark = join(proj, "lance.txt")
+  const js = `require("fs").writeFileSync(${JSON.stringify(mark)}, "")`
+  expect((await runCmd(["node", "-e", js], { signal: AbortSignal.abort() })).err).toBe("interrompu")
+  expect(existsSync(mark)).toBe(false)
+  if (isWin) return // sous Windows, le « job » retient tous les enfants
+  const t0 = Date.now()
+  const r = await runCmd(["sh", "-c", "echo avant; setsid sleep 9 & sleep 9"], { timeoutMs: 500 })
+  expect(r).toMatchObject({ timedOut: true, out: "avant\n" })
+  expect(Date.now() - t0).toBeLessThan(5000)
 })
 
 test("tâches et mémoire par outil", async () => {
@@ -227,7 +273,7 @@ test("bypass : tout dans le projet sans confirmation, commandes enfermées ; byp
 
 test("bypass : une commande non enfermée est toujours demandée ; sudo et ses cousins refusés où qu'ils soient", async () => {
   env.perms.bypassVerified = true
-  env.perms.setMode("bypass")
+  if (!isWin) env.perms.setMode("bypass")
   answer = "deny"
   expect(await env.perms.authorize({ tool: "run_command", kind: "exec", summary: "ls", destructive: false, confined: false, grantKey: "y" })).toBe(false)
   expect(asked.length).toBe(1)
@@ -237,6 +283,7 @@ test("bypass : une commande non enfermée est toujours demandée ; sudo et ses c
   for (const c of ["/usr/bin/sudo id", "nohup sudo id", "timeout 5 sudo id", "X=1 Y=2 sudo id", "echo a\nsudo id", '"sudo" id', "'/usr/bin/sudo' id", "if true; then sudo id; fi", "for i in 1; do sudo id; done"]) {
     expect((await call("run_command", { command: c })).output).toContain("sudo n'est pas permis")
   }
+  if (isWin) return
   // un simple argument n'est pas une élévation
   env.perms.setMode("bypass-total")
   for (const c of ["echo sudoku resultat", "echo su", "grep -c su /dev/null || true"]) expect((await call("run_command", { command: c })).ok).toBe(true)
@@ -257,6 +304,7 @@ test("une autorisation « pour la session » donnée avec la sandbox ne vaut pas
 })
 
 test("dans la garde, aucun programme ne peut obtenir de droits root (no_new_privs)", async () => {
+  if (isWin) return
   env.perms.bypassVerified = true
   env.perms.setMode("bypass-total")
   const r = await call("run_command", { command: "grep NoNewPrivs /proc/self/status" })

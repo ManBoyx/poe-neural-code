@@ -3,9 +3,10 @@
 **Eclipse** est un agent de programmation dans le terminal. Il réunit Claude Code, Codex et les modèles par clé d'API (Poe, OpenRouter, OpenAI…)
 dans une seule interface, garde la mémoire de tes projets, suit ta consommation et enferme ses commandes dans une sandbox.
 
-Version publiée : **5.0.3** (30 novembre 2026), Linux x86-64. [Journal des versions](CHANGELOG.md) · [Page de présentation](docs/presentation.html)
+Version publiée : **5.0.3** (30 novembre 2026), Linux x86-64. La **5.0.4** ajoute Windows : elle se compile sur GitHub, sa publication est à venir. [Journal des versions](CHANGELOG.md) · [Page de présentation](docs/presentation.html)
 
 ## Installation
+### Linux
 Un seul exécutable, sans Python ni Node à installer, placé dans `~/.local/bin/Eclipse` après vérification de son empreinte SHA-256 :
 ```sh
 curl -fsSL https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.sh | sh
@@ -13,6 +14,16 @@ curl -fsSL https://github.com/ManBoyx/eclipse-releases/releases/latest/download/
 La même commande met Eclipse à jour. La version précédente reste sous `~/.local/bin/Eclipse.ancien`.
 
 Paquets conseillés : `libsecret` (clés d'API dans le trousseau du système), `bubblewrap` (sandbox) et `alsa-utils` (dictée).
+
+### Windows
+Windows 10 ou 11, 64 bits. Dès la publication de la 5.0.4, dans PowerShell, sans droits administrateur :
+```powershell
+irm https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.ps1 | iex
+```
+D'ici là, les `.exe` compilés sont dans l'onglet [Actions](https://github.com/ManBoyx/poe-neural-code/actions/workflows/compiler.yml) : ouvre la dernière
+exécution verte, puis `eclipse-5.0.4` dans « Artifacts » (compte GitHub nécessaire). Différences avec Linux : [docs/WINDOWS.md](docs/WINDOWS.md).
+
+Toute version Linux a son `.exe`, pour le terminal comme pour l'application de bureau.
 
 ## Premiers pas
 ```sh
@@ -47,7 +58,8 @@ Raccourcis : `Échap` interrompt, `Maj+Entrée` va à la ligne, `↑` `↓` rapp
 - **Fichiers d'Eclipse protégés** : ses outils refusent d'y écrire, même en bypass. Avec bubblewrap, les commandes et les agents les voient aussi en lecture seule.
 - **Bypass encadré** : mot de passe de l'ordinateur demandé, refusé sans bubblewrap, `/bypass off` l'arrête. Le bypass simple reste enfermé dans le projet.
   Le bypass total (`/bypass all`) lève la sandbox et reste actif aux lancements suivants.
-- **Clés jamais en clair** : trousseau du système, ou variable d'environnement du fournisseur.
+- **Sous Windows** : ni sandbox ni bypass, chaque commande est confirmée et tourne avec tes droits. Voir [docs/WINDOWS.md](docs/WINDOWS.md).
+- **Clés jamais en clair** : trousseau du système (Gestionnaire d'identification sous Windows), ou variable d'environnement du fournisseur.
 - **Projet sans pouvoir sur Eclipse** : ses fichiers `.env` ne sont pas lus, et ses serveurs MCP attendent `/mcp approuver NOM`.
 
 Pour signaler une faille : [SECURITY.md](SECURITY.md).
@@ -56,9 +68,10 @@ Pour signaler une faille : [SECURITY.md](SECURITY.md).
 | Version | État |
 |---|---|
 | Terminal, Linux x86-64 | publiée (5.0.3) |
-| Application de bureau | interface de la version 5 écrite (`desktop/src/v5`), pas encore publiée |
+| Terminal, Windows x86-64 | prête dans la 5.0.4 (`Eclipse.exe`), pas encore publiée |
+| Application de bureau | version 5 compilée pour Linux et Windows (`.exe`), pas encore publiée |
 | Android | écrite et testée à part (`android/`), pas encore reliée à la version 5 ni publiée |
-| Windows et macOS | pas encore disponibles pour la version 5 |
+| macOS | pas encore disponible pour la version 5 |
 | Python (0.x à 4.x) | ancienne version, plus publiée : [documentation d'archive](docs/ANCIENNE-VERSION-PYTHON.md) |
 
 ## Développement
@@ -67,7 +80,7 @@ Pour signaler une faille : [SECURITY.md](SECURITY.md).
 | `ts/` | moteur et terminal (TypeScript, Bun, OpenTUI, SolidJS) ; `ts/src/server.ts` est le moteur de l'application de bureau |
 | `desktop/` | application de bureau (Tauri 2, Preact) |
 | `android/` | application Android (Kotlin) |
-| `packaging/` | construction et publication |
+| `packaging/` | construction et publication : [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) |
 | `tests_e2e/` | essais de l'interface de bureau : navigateur sans fenêtre, vrai moteur, fausse IA |
 | `src/`, `tests/` | ancienne version Python |
 
@@ -76,7 +89,8 @@ Pour signaler une faille : [SECURITY.md](SECURITY.md).
 (cd ts && bun install && bun run src/main.tsx)   # lancer depuis le code
 (cd ts && bun x tsc --noEmit && bun test)        # types et tests du moteur
 packaging/test-ui.sh                             # essais de l'interface de bureau
-packaging/cli-ts/package.sh                      # construire l'exécutable (demande Python avec pyte)
+packaging/cli-ts/package.sh                      # construire l'exécutable du système (Python avec pyte ; Windows : pyte et pywinpty, dans Git Bash)
+gh workflow run compiler.yml                     # compiler sur GitHub : Linux et .exe, terminal et bureau
 ```
 
 ## Licence

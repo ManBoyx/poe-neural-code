@@ -14,7 +14,7 @@ const defaultSpawn: Spawner = async (cmd) => {
 }
 
 export async function verifyPassword(spawn: Spawner = defaultSpawn): Promise<AuthResult> {
-  if (process.platform === "win32") return { ok: false, reason: "vérification Windows pas encore disponible dans cette version" }
+  if (process.platform === "win32") return { ok: false, reason: "pas de bypass sous Windows : rien n'y enferme les commandes dans le projet (la sandbox n'existe que sous Linux)" }
   const pkexec = Bun.which("pkexec")
   const yes = Bun.which("true") ?? "/usr/bin/true"
   if (!pkexec) return { ok: false, reason: "polkit (pkexec) est absent : impossible de vérifier le mot de passe, bypass refusé" }

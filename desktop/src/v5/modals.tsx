@@ -168,6 +168,7 @@ function Keys({ st, toast }: { st: EngineState; toast: (t: string, l?: string) =
 
 function Perms({ st, toast }: { st: EngineState; toast: (t: string, l?: string) => void }) {
   const [busy, setBusy] = useState("");
+  const noSandbox = st.sandboxTool && !st.sandboxTool.ok ? st.sandboxTool.reason ?? "indisponible" : "";
   const set = async (mode: string) => {
     setBusy(mode);
     try {
@@ -179,14 +180,15 @@ function Perms({ st, toast }: { st: EngineState; toast: (t: string, l?: string) 
     <>
       <h3>Ce que les modèles et les agents peuvent faire</h3>
       <div class="list">{PERMS.map(([m, l]) => (
-        <button class="list-row press" onClick={() => set(m)} disabled={!!busy}>
-          <span>{l}{m.startsWith("bypass") && !st.bypassVerified && <span class="dim small" style={{ display: "block" }}>Le mot de passe de l'ordinateur sera demandé une fois.</span>}</span>
+        <button class="list-row press" onClick={() => set(m)} disabled={!!busy || (m.startsWith("bypass") && !!noSandbox)}>
+          <span>{l}{m.startsWith("bypass") && (noSandbox || !st.bypassVerified) && <span class="dim small" style={{ display: "block" }}>{noSandbox ? "Indisponible sans sandbox." : "Le mot de passe de l'ordinateur sera demandé une fois."}</span>}</span>
           {busy === m ? <span class="spin check" /> : st.perm === m && <span class="ic check">{I.check}</span>}
         </button>
       ))}</div>
       <h3>Sandbox</h3>
-      <label class="toggle"><input type="checkbox" checked={st.sandboxPref ?? st.sandbox} disabled={st.perm.startsWith("bypass")} onChange={(e) => post("/api/prefs", { sandbox: (e.target as HTMLInputElement).checked }).catch((x) => toast(x.message, "error"))} />
-        <span>Sandbox des commandes<span class="dim">{st.perm === "bypass" ? "En bypass, les commandes et les agents sont toujours enfermés dans le projet."
+      <label class="toggle"><input type="checkbox" checked={!noSandbox && (st.sandboxPref ?? st.sandbox)} disabled={!!noSandbox || st.perm.startsWith("bypass")} onChange={(e) => post("/api/prefs", { sandbox: (e.target as HTMLInputElement).checked }).catch((x) => toast(x.message, "error"))} />
+        <span>Sandbox des commandes<span class="dim">{noSandbox ? `Indisponible : ${noSandbox}. Les commandes tournent avec vos droits, après votre accord.`
+          : st.perm === "bypass" ? "En bypass, les commandes et les agents sont toujours enfermés dans le projet."
           : st.perm === "bypass-total" ? "En bypass total, rien n'est enfermé : tout est autorisé sur le PC."
           : "Les commandes n'écrivent que dans le projet. Même sans sandbox, les fichiers d'Eclipse restent intouchables."}</span></span></label>
     </>

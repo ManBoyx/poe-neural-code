@@ -2,12 +2,14 @@ import { afterEach, beforeEach, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { pathToFileURL } from "node:url"
 import { discoverPlugins, discoverSkills, loadPlugins, setTrust } from "../src/core/extensions"
 import { McpManager } from "../src/core/mcp"
 
 let dir: string
 let proj: string
 const home0 = process.env.HOME
+const sdk = (p: string) => JSON.stringify(pathToFileURL(join(import.meta.dir, "../node_modules", p)).href)
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "eclipse-ext-"))
   proj = join(dir, "proj")
@@ -17,7 +19,8 @@ beforeEach(() => {
   mkdirSync(process.env.HOME, { recursive: true })
 })
 afterEach(() => {
-  process.env.HOME = home0
+  if (home0 === undefined) delete process.env.HOME
+  else process.env.HOME = home0
   rmSync(dir, { recursive: true, force: true })
 })
 
@@ -50,9 +53,9 @@ test("plugins : jamais exécutés sans confiance ; fichier modifié = confiance 
 test("MCP : un petit serveur local, ses outils listés et appelés ; un serveur cassé n'empêche pas les autres", async () => {
   const server = join(dir, "serveur-mcp.ts")
   writeFileSync(server, `
-import { McpServer } from "${join(import.meta.dir, "../node_modules/@modelcontextprotocol/sdk/dist/esm/server/mcp.js")}"
-import { StdioServerTransport } from "${join(import.meta.dir, "../node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js")}"
-import { z } from "${join(import.meta.dir, "../node_modules/zod/index.js")}"
+import { McpServer } from ${sdk("@modelcontextprotocol/sdk/dist/esm/server/mcp.js")}
+import { StdioServerTransport } from ${sdk("@modelcontextprotocol/sdk/dist/esm/server/stdio.js")}
+import { z } from ${sdk("zod/index.js")}
 const s = new McpServer({ name: "essai", version: "1.0.0" })
 s.registerTool("addition", { description: "Additionne", inputSchema: { a: z.number(), b: z.number() }, annotations: { readOnlyHint: true } },
   async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }))

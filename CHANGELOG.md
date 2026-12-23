@@ -1,6 +1,21 @@
 # Journal des versions
 
-## À venir (pas encore publié)
+## 5.0.4 — pas encore publiée
+### Windows
+- **Eclipse arrive sous Windows** : le terminal (`Eclipse.exe`, un seul fichier) et l'application de bureau (installateur `.exe`,
+  MSI ou version portable). Règle du projet : aucune version Linux ne sort sans son `.exe`, et la compilation le vérifie.
+- Installation du terminal en une ligne dans PowerShell, sans droits administrateur, avec contrôle de l'empreinte SHA-256.
+- Clés d'API dans le Gestionnaire d'identification de Windows, jamais en clair. `/disconnect` les retire.
+- Les commandes passent par PowerShell (7 s'il est installé, sinon 5.1), accents compris, et les modèles sont prévenus de la syntaxe.
+- Claude Code, Codex et les autres agents sont trouvés dans leurs dossiers Windows. Ceux installés par npm sont lancés
+  sans `cmd.exe` : le texte d'une demande ne peut pas être pris pour une commande.
+- Une commande arrêtée l'est avec tout ce qu'elle a lancé.
+- À savoir : pas de sandbox ni de bypass sous Windows, et pas encore de dictée.
+### Pour tous
+- Un fichier aux fins de ligne Windows est lu et modifié sans mélanger les fins de ligne.
+- `/restart` relance bien l'exécutable installé (il cherchait Bun sur l'ordinateur).
+- Recherche dans les fichiers même sans `ripgrep` ni `grep`.
+### Corrections
 - Composants mis à jour pour corriger des failles connues. Terminal : cross-spawn, hono, solid-js (et seroval).
   Application de bureau : DOMPurify, Tauri 2.13, serde_json, url, cookie.
 - Application de bureau : Échap est pris en compte dès l'apparition d'une demande d'autorisation (une pression très rapide était perdue).

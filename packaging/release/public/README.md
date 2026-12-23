@@ -31,9 +31,26 @@ décompressez-le et copiez `Eclipse` dans un dossier de votre PATH.
 Recommandé :
 - `secret-tool` (paquet `libsecret-tools` ou `libsecret`) : vos clés d'API restent dans le trousseau du système, jamais en clair ;
 - `bubblewrap` : la sandbox des commandes et la protection des fichiers d'Eclipse ;
-- `alsa-utils` : l'appel vocal (`/voice`).
+- `alsa-utils` : la dictée (`/voice`).
 
-### Windows, macOS, application desktop, Android
+### Windows 10 et 11 (64 bits) : le terminal, version 5
+Dans PowerShell, sans droits administrateur :
+```powershell
+irm https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.ps1 | iex
+```
+Ouvrez ensuite un nouveau terminal dans le dossier de votre projet et lancez `Eclipse`. Le script
+([install.ps1](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.ps1)) suit les mêmes étapes que sous Linux : empreinte
+SHA-256 contrôlée avant toute exécution, démarrage vérifié, version précédente gardée (`Eclipse.ancien.exe`). Il installe dans
+`%LOCALAPPDATA%\Programs\Eclipse`. Relancez la même commande pour mettre Eclipse à jour.
+
+À la main : téléchargez `eclipse-cli_windows-x86_64.exe` et lancez-le dans un terminal. Il n'est pas signé, SmartScreen avertit donc au
+premier lancement (« Informations complémentaires », puis « Exécuter quand même »). Pour le contrôler :
+`Get-FileHash eclipse-cli_windows-x86_64.exe`, à comparer avec `SHA256SUMS`.
+
+À savoir : vos clés d'API vont dans le Gestionnaire d'identification de Windows. Il n'y a pas de sandbox sous Windows : les commandes
+sont confirmées une par une et tournent avec vos droits. Git est conseillé (`winget install Git.Git`) pour `/undo` et `/diff`.
+
+### macOS, application de bureau, Android
 Pas encore publiés pour la version 5. Ils arriveront sur cette même page.
 
 ## Licence

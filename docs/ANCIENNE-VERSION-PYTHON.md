@@ -34,7 +34,7 @@ remplace chaque icône par un symbole texte simple.
 
 Téléchargement en ligne de commande : `gh release download prive-v0.3.0 -R ManBoyx/poe-neural-code -p '*.AppImage'`.
 Ces fichiers ne sont pas signés pour la mise à jour automatique : on installe les versions suivantes à la main.
-Nouvelle préversion : Actions > « Préversion privée » > Run workflow (Linux, Windows, ou les deux).
+Cette version ne se construit plus. Pour Eclipse 5 : [DISTRIBUTION.md](DISTRIBUTION.md).
 
 **Depuis le code source** (développement, moteur seul dans votre terminal) :
 ```bash

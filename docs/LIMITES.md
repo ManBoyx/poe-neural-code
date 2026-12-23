@@ -1,5 +1,7 @@
 # Limites connues et état des fonctionnalités
 
+> Ce document décrit l'**ancienne version Python**. Pour Eclipse 5 : sécurité et état dans le [README](../README.md), Windows dans [WINDOWS.md](WINDOWS.md).
+
 ## Opérationnel et testé (218 tests automatisés)
 - Connecteur Poe (streaming, appels d'outils natifs, usage tokens, erreurs HTTP) — **contre un faux serveur HTTP uniquement**.
 - Boucle d'agent de bout en bout (outils, autorisations, diff, interruption, reprise de session) — avec un fournisseur de **test scripté**.

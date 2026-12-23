@@ -8,7 +8,7 @@ import { tmpdir } from "node:os"
 import { join, resolve as resolvePath } from "node:path"
 import { detect, type Detected } from "../core/detect"
 import { catalog, keyFor, provider, PROVIDERS, verifyKey, type ModelInfo } from "../core/providers"
-import { run as secretRun, setKey, SERVICE, storageName } from "../core/secrets"
+import { deleteKey, setKey, storageName } from "../core/secrets"
 import { streamChat, type Msg } from "../core/chat"
 import { choose, load, save, type Choice, type State } from "../core/store"
 import { dataDir, home, short } from "../core/paths"
@@ -25,8 +25,9 @@ import { openAiTools, READ_ONLY_TOOLS, runTool, summarize, type Todo, type ToolE
 import { Snapshots } from "../core/snapshots"
 import { verifyPassword } from "../core/auth"
 import * as V from "../core/voice"
-import { isProtected, listProjects, needsProject, openProject, projectsRoot, PROTECT_RULE, slug } from "../core/protect"
+import { compiled, isProtected, listProjects, needsProject, openProject, projectsRoot, PROTECT_RULE, slug } from "../core/protect"
 import { available as sandboxAvailable, sandboxFor } from "../core/sandbox"
+import { isWin } from "../core/windows"
 import { agentLimits, type AgentLimits } from "../core/limits"
 import { approveFingerprint as approveMcpFingerprint, McpManager, pendingProject, revoke as revokeMcp } from "../core/mcp"
 import { discoverPlugins, discoverSkills, loadPlugins, setTrust, skillCatalog, type PluginCommand, type PluginInfo, type Skill } from "../core/extensions"
@@ -222,7 +223,7 @@ export function App(props: { cwd: string }) {
 
   async function startVoice() {
     const s = V.setup()
-    if (!s.record) return note("Dictée indisponible : enregistreur absent (paquet alsa-utils, commande arecord).", "warn")
+    if (!s.record) return note(`Dictée indisponible : ${V.NO_RECORDER}.`, "warn")
     const gen = ++voiceGen
     setVoiceOn(true) // dès maintenant : Échap annule, même pendant la recherche de la clé
     setVoiceState("écoute")
@@ -283,6 +284,10 @@ export function App(props: { cwd: string }) {
     if (process.platform === "linux" && !sandboxAvailable().ok && !warnedNoBwrap) {
       warnedNoBwrap = true
       note("bubblewrap n'est pas installé : sandbox et garde des fichiers d'Eclipse indisponibles pour les commandes et les agents (seuls les outils d'Eclipse refusent d'y écrire). Installez le paquet bubblewrap.", "warn")
+    }
+    if (isWin && !warnedNoBwrap) {
+      warnedNoBwrap = true
+      note("Windows : pas de sandbox, les commandes et les agents tournent avec vos droits. Chaque commande est confirmée, et le bypass n'est pas disponible.", "warn")
     }
     pluginCmds = await loadPlugins(plugins)
     const started = mcp.start(cwd(), () => setMcpTick((x) => x + 1)) // statut connu tout de suite, connexions ensuite
@@ -1002,8 +1007,8 @@ export function App(props: { cwd: string }) {
       case "disconnect": {
         const p = provider(arg)
         if (!p || p.local) return note("Usage : /disconnect ID  (ex. poe, openrouter). Les clés en variable d'environnement ne sont pas touchées.", "error")
-        const r = await secretRun(["secret-tool", "clear", "service", SERVICE, "username", p.id])
-        note(r.code === 0 ? `Clé de ${p.label} retirée du trousseau.` : `Retrait impossible : ${r.err.trim() || "code " + r.code}`, r.code === 0 ? "info" : "error")
+        const r = await deleteKey(p.id)
+        note(r.ok ? `Clé de ${p.label} retirée du trousseau.` : `Retrait impossible : ${r.message}`, r.ok ? "info" : "error")
         return loadProvider(p.id, true)
       }
       case "provider":
@@ -1147,7 +1152,7 @@ export function App(props: { cwd: string }) {
         if (arg === "état" || arg === "etat" || arg === "status") {
           const s = V.setup()
           const k = await keyFor(provider("openai")!)
-          return note(`Dictée : micro ${s.record ? "prêt (arecord)" : "absent (paquet alsa-utils)"} · transcription ${k.ok ? "OpenAI, prête" : "OpenAI, clé à ajouter avec /connect"}. Rien n'est lu à voix haute.`)
+          return note(`Dictée : micro ${s.record ? "prêt (arecord)" : `indisponible (${V.NO_RECORDER})`} · transcription ${k.ok ? "OpenAI, prête" : "OpenAI, clé à ajouter avec /connect"}. Rien n'est lu à voix haute.`)
         }
         if (arg) return note("Usage : /voice pour dicter (le texte s'écrit dans la saisie), /voice état. Whisper et la voix lue ne sont plus utilisés.")
         return voiceOn() ? hangUp() : startVoice()
@@ -1262,7 +1267,7 @@ export function App(props: { cwd: string }) {
       case "editor": {
         const f = join(tmpdir(), `eclipse-message-${process.pid}.md`)
         writeFileSync(f, prompt?.plainText ?? "")
-        const ed = process.env.VISUAL || process.env.EDITOR || (Bun.which("nano") ? "nano" : "vi")
+        const ed = process.env.VISUAL || process.env.EDITOR || (isWin ? "notepad" : Bun.which("nano") ? "nano" : "vi")
         await renderer.suspend()
         Bun.spawnSync([ed, f], { stdio: ["inherit", "inherit", "inherit"] })
         await renderer.resume()
@@ -1458,7 +1463,8 @@ export function App(props: { cwd: string }) {
         mem.close()
         budget.close()
         await renderer.destroy()
-        const child = Bun.spawn(process.argv, { stdio: ["inherit", "inherit", "inherit"], cwd: process.cwd(), env: process.env })
+        // exécutable compilé : argv[0] et argv[1] sont internes à Bun, seul execPath désigne le vrai programme
+        const child = Bun.spawn([process.execPath, ...process.argv.slice(compiled() ? 2 : 1)], { stdio: ["inherit", "inherit", "inherit"], cwd: process.cwd(), env: process.env })
         process.exit(await child.exited)
       }
       case "timeline": {
@@ -1473,6 +1479,7 @@ export function App(props: { cwd: string }) {
       case "permissions": {
         const apply = async (m: string) => {
           closeOverlay()
+          if (m.startsWith("bypass") && isWin) return note("Le bypass n'est pas disponible sous Windows : rien n'y enferme les commandes dans le projet (la sandbox n'existe que sous Linux).", "error")
           if (m.startsWith("bypass") && process.platform === "linux" && !sandboxAvailable().ok)
             return note("Le bypass exige bubblewrap (paquet bubblewrap) : sans lui, rien ne protège le projet ni les fichiers d'Eclipse.", "error")
           if ((m === "bypass" || m === "bypass-total") && !perms.bypassVerified) {
@@ -1988,7 +1995,7 @@ export function App(props: { cwd: string }) {
         </For>
         <box flexGrow={1} />
         <text fg={sandboxOn() ? C.ok : C.warn}><b>{sandboxOn() ? `${I.ok} Sandbox active` : `${I.warn} Sandbox désactivée`}</b></text>
-        <text fg={C.dim}>{sandboxAvailable().ok ? "/sandbox pour désactiver ou réactiver" : "bubblewrap absent : /sandbox"}</text>
+        <text fg={C.dim}>{sandboxAvailable().ok ? "/sandbox pour désactiver ou réactiver" : isWin ? "pas de sandbox sous Windows" : "bubblewrap absent : /sandbox"}</text>
         <Show when={permMode() !== "demander"}><text fg={permMode().startsWith("bypass") ? C.error : C.other}>{"Permissions : " + permMode()}</text></Show>
       </box>
     )

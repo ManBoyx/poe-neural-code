@@ -306,7 +306,7 @@ export class EngineSession {
       modelOutput: mi?.output ?? null,
       deepResearch: Object.values(this.models).flat().filter((m) => /deep-research|researcher/i.test(m.id)).map((m) => ({ provider: m.provider, id: m.id })),
       recents: this.st.recents.slice(0, 8), busy: this.busy, title: this.title, conv: this.conv, space: this.space,
-      perm: this.perms.mode, bypassVerified: this.perms.bypassVerified, sandbox: sandboxFor(this.perms.mode, this.st.prefs.sandbox !== false), sandboxPref: this.st.prefs.sandbox !== false,
+      perm: this.perms.mode, bypassVerified: this.perms.bypassVerified, sandbox: sandboxFor(this.perms.mode, this.st.prefs.sandbox !== false), sandboxPref: this.st.prefs.sandbox !== false, sandboxTool: sandboxAvailable(),
       agents: this.detected.map((d) => ({ id: d.id, label: d.label, installed: d.installed, version: d.version, install: d.install })), detecting: this.detecting,
       providers: PROVIDERS.map((p) => ({ id: p.id, label: p.label, recommended: !!p.recommended, local: !!p.local, key: this.keyState[p.id] ?? "…", models: this.models[p.id]?.length ?? 0 })),
       mcp: this.mcp.status, skills: this.skills.length, todos: this.todos,

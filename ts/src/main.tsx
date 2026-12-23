@@ -2,6 +2,7 @@
 import { VERSION, VERSION_INFO } from "./core/version"
 
 const arg = process.argv[2]
+if (arg === "--recherche") await (await import("./core/search")).searchMain(process.argv.slice(3)) // second processus de l'outil de recherche
 if (arg === "--version" || arg === "-v") {
   console.log(`Eclipse ${VERSION} (${VERSION_INFO()})`)
   process.exit(0)

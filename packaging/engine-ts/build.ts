@@ -5,9 +5,10 @@
  */
 import { existsSync, mkdirSync, rmSync } from "node:fs"
 import { join, resolve } from "node:path"
+import { exeDetails } from "../windows/exe"
 
 const TARGETS = ["bun-linux-x64-baseline", "bun-linux-x64", "bun-linux-arm64", "bun-windows-x64-baseline"] as const
-const target = process.argv[2] ?? "bun-linux-x64-baseline"
+const target = process.argv[2] ?? (process.platform === "win32" ? "bun-windows-x64-baseline" : "bun-linux-x64-baseline")
 if (!(TARGETS as readonly string[]).includes(target)) {
   console.error(`cible inconnue : ${target} (possibles : ${TARGETS.join(", ")})`)
   process.exit(2)
@@ -27,7 +28,7 @@ const r = await Bun.build({
   minify: true,
   sourcemap: "none",
   define: { ECLIPSE_BUILD: JSON.stringify(`moteur ${pkg.version} · commit ${git} · ${target.replace(/^bun-/, "")}`) },
-  compile: { target, outfile: exe, autoloadDotenv: false, autoloadBunfig: false },
+  compile: { target, outfile: exe, autoloadDotenv: false, autoloadBunfig: false, ...exeDetails(root, pkg.version, "Eclipse (moteur)", "Moteur de l'application de bureau Eclipse") },
 } as any)
 if (!r.success || !existsSync(exe)) {
   for (const l of r.logs) console.error(l)

@@ -1,18 +1,47 @@
 # Distribution
 
+## Règle : aucune version Linux sans son `.exe`
+Le terminal et l'application de bureau sortent toujours pour les deux systèmes, avec le même numéro. `packaging/release/verifier_exe.py`
+le contrôle : il échoue si un `.exe` manque ou n'est pas un vrai programme Windows. La compilation et la publication passent par lui.
+
+## Compiler
+Onglet **Actions** du dépôt > « Compilation Linux et Windows » > **Run workflow**, ou :
+```sh
+gh workflow run compiler.yml                    # terminal et bureau
+gh workflow run compiler.yml -f bureau=false    # terminal seul
+```
+Les fichiers sont en bas de la page de l'exécution, dans **Artifacts** : `eclipse-VERSION` (gardé 30 jours, compte GitHub nécessaire).
+Rien n'est publié. Le terminal Linux et son `.exe` sont aussi compilés et essayés à chaque envoi de code.
+
+| Partie | Linux | Windows |
+|---|---|---|
+| Terminal | `eclipse-cli_linux-x86_64.tar.gz`, `install.sh` | `eclipse-cli_windows-x86_64.exe`, `install.ps1` |
+| Bureau | `Eclipse_amd64.AppImage`, `Eclipse_amd64.deb`, `Eclipse_x86_64.rpm` | `Eclipse_x64-setup.exe`, `Eclipse_x64.msi`, `Eclipse_x64_portable.zip` |
+
+Un `.exe` se construit sur Windows : la bibliothèque d'affichage du terminal et l'icône du fichier n'y sont disponibles que là.
+
+## Publier
+1. Même numéro dans `ts/package.json`, `desktop/package.json`, `desktop/package-lock.json`, `desktop/src-tauri/tauri.conf.json`, `Cargo.toml` et `Cargo.lock` (un test le vérifie).
+2. Dater la section de la version dans `CHANGELOG.md`, envoyer, lancer la compilation et attendre qu'elle soit verte.
+3. `packaging/release/publier.sh terminal` (ou `tout`, avec le bureau) : reprend les fichiers compilés pour ce commit, contrôle les empreintes
+   et la règle du `.exe`, puis crée la version dans `eclipse-releases`.
+
+Le workflow `release.yml` (tag `vX.Y.Z`) publie en plus des paquets signés et l'APK, avec mise à jour automatique. Il attend les secrets
+ci-dessous, qui ne sont pas encore créés : jusque-là, l'application de bureau se met à jour en téléchargeant la nouvelle version.
+
 ## Deux dépôts
 | Dépôt | Visibilité | Contenu |
 |---|---|---|
-| `ManBoyx/poe-neural-code` | privé | code, CI, publication |
-| `ManBoyx/eclipse-releases` | **public** | README d'installation, LICENSE, CHANGELOG, SECURITY, `bucket/` (Scoop), Releases (binaires, `latest.json`, `SHA256SUMS`, signatures) |
+| `ManBoyx/poe-neural-code` | public | code, CI, compilation |
+| `ManBoyx/eclipse-releases` | public | README d'installation, LICENSE, CHANGELOG, SECURITY, `bucket/` (Scoop), Releases (programmes, `SHA256SUMS`, installateurs) |
 
-À chaque tag `vX.Y.Z`, la CI du dépôt privé :
+À chaque tag `vX.Y.Z`, `release.yml` :
 1. construit et signe les paquets ;
 2. crée la release dans le dépôt public ;
 3. met à jour le manifeste du canal bêta ;
 4. pour une version stable seulement, met à jour le README, le CHANGELOG et le manifeste Scoop du dépôt public.
 
-## Secrets GitHub Actions (dépôt privé)
+## Secrets GitHub Actions (pour `release.yml` seulement)
 | Secret | Rôle | Qui le crée |
 |---|---|---|
 | `TAURI_SIGNING_PRIVATE_KEY` | signature des mises à jour et de SHA256SUMS | vous (docs/MISES-A-JOUR.md) |
@@ -25,18 +54,15 @@
 - **Permissions :** Contents en lecture et écriture ;
 - **Expiration :** 1 an (pensez à le renouveler).
 
-## Coût des GitHub Actions (dépôt privé, offre gratuite : 2 000 minutes/mois)
-Les minutes Windows comptent double. Ordres de grandeur, à confirmer sur les premiers lancements :
-- **une publication complète :** environ 60 à 80 minutes décomptées (Linux 15, Windows 20 × 2, Android 10, publication 2) ;
-- **un envoi de code (CI) :** environ 20 minutes (tests Linux 3, tests Windows 5 × 2, Rust 8).
-
-Les tests restent dans le dépôt privé : ils ne sont pas gratuits, contrairement à un dépôt public.
+## Coût des GitHub Actions
+Le dépôt est public : les minutes sont gratuites, Windows compris. S'il devenait privé, l'offre gratuite donne 2 000 minutes par mois et
+les minutes Windows comptent double.
 
 ## winget (gratuit)
 La première soumission se fait à la main, depuis un Windows et une fois une version stable publiée :
 ```powershell
 winget install wingetcreate
-wingetcreate new https://github.com/ManBoyx/eclipse-releases/releases/download/vX.Y.Z/Eclipse_X.Y.Z_x64-setup.exe
+wingetcreate new https://github.com/ManBoyx/eclipse-releases/releases/download/vX.Y.Z/Eclipse_x64-setup.exe
 ```
 L'identifiant à indiquer est `ManBoyx.Eclipse`. `wingetcreate` ouvre une demande de fusion dans `microsoft/winget-pkgs`,
 que Microsoft valide (analyse antivirus et installation automatique). Les installateurs non signés sont acceptés.
@@ -44,7 +70,7 @@ Les versions suivantes peuvent être soumises automatiquement (action `vedantmgo
 personnel `public_repo`). Elle n'est pas activée tant que la première version n'a pas été acceptée.
 
 ## Scoop (gratuit)
-Le dépôt public sert aussi de « bucket » : `bucket/eclipse.json` est régénéré à chaque version stable.
+Le dépôt public peut servir de « bucket » : `bucket/eclipse.json` est écrit par `release.yml` à chaque version stable (pas par `publier.sh`).
 Il pointe vers la version portable, dont l'empreinte SHA-256 est vérifiée par Scoop.
 
 ## Windows SmartScreen et signature de code

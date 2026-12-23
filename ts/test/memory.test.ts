@@ -68,7 +68,7 @@ test("« retiens que … » reconnu, phrases ordinaires ignorées", () => {
 })
 
 test("la base de la version Python s'ouvre sans perte (lecture seule)", () => {
-  const path = join(process.env.HOME!, ".local/share/poe-neural-code/memory.db")
+  const path = join(process.env.HOME ?? "", ".local/share/poe-neural-code/memory.db")
   if (!require("node:fs").existsSync(path)) return
   const { Database } = require("bun:sqlite")
   const ro = new Database(path, { readonly: true })

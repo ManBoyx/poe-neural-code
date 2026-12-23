@@ -49,12 +49,12 @@ jobs:
           bun install --frozen-lockfile
           bun x tsc --noEmit
           bun test
-      - name: Exécutable autonome (Linux x86-64)
-        run: |
-          bun packaging/cli-ts/build.ts bun-linux-x64-baseline > build-cli.log 2>&1 || { grep -v '^Downloading' build-cli.log | tail -30; exit 1; }
-          build/cli-ts/linux-x64-baseline/Eclipse --version
-          python3 -m pip install --user pyte
-          python3 packaging/cli-ts/smoke.py build/cli-ts/linux-x64-baseline/Eclipse
+
+  executables:
+    name: Exécutables du terminal
+    uses: ./.github/workflows/compiler.yml # Linux et .exe Windows, essais compris, à chaque envoi
+    with:
+      bureau: false
 
   desktop:
     name: Application desktop (Rust + interface)

@@ -1,6 +1,6 @@
 [package]
 name = "eclipse-desktop"
-version = "4.0.0"
+version = "5.0.4"
 description = "Eclipse Desktop : interface graphique du moteur Eclipse"
 authors = ["ManBoyx"]
 license-file = "../../LICENSE"

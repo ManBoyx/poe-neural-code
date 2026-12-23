@@ -15,8 +15,10 @@ import { agentLimits } from "./core/limits"
 import * as V from "./core/voice"
 import { cleanImages, EngineSession, type EngineEvent, type Space } from "./engine/session"
 import { approveFingerprint, pendingProject, revoke } from "./core/mcp"
+import { SEARCH_ARG, searchMain } from "./core/search"
 
 const args = process.argv.slice(2)
+if (args[0] === SEARCH_ARG) await searchMain(args.slice(1)) // second processus de l'outil de recherche
 if (args[0] !== "serve") {
   console.error("usage : eclipse-engine serve [--watch-stdin] [--port N] [--dir DOSSIER]")
   process.exit(2)
@@ -50,7 +52,7 @@ function voiceState(state: string, extra: Record<string, unknown> = {}) {
 }
 async function voiceReady(): Promise<{ ok: true; key: string } | { ok: false; reason: string }> {
   const s = V.setup()
-  if (!s.record) return { ok: false, reason: "enregistreur absent : installez le paquet alsa-utils (arecord)" }
+  if (!s.record) return { ok: false, reason: V.NO_RECORDER }
   const k = await keyFor(provider("openai")!)
   if (!k.ok) return { ok: false, reason: "la dictée utilise la transcription d'OpenAI : ajoutez une clé OpenAI dans Réglages > Clés d'API" }
   return { ok: true, key: k.key }

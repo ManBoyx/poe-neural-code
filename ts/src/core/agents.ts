@@ -7,7 +7,7 @@
  * l'arrêtent avec tout ce qu'il a lancé. Les clés ANTHROPIC_API_KEY / OPENAI_API_KEY ne sont pas transmises :
  * l'agent reste sur l'abonnement de l'utilisateur.
  */
-import { killGroup } from "./proc"
+import { adopt, GROUP, killGroup, launchable } from "./proc"
 import { agentStateDirs, available as sandboxAvailable, guard, wrap } from "./sandbox"
 import { isProtected, PROTECT_RULE } from "./protect"
 
@@ -196,7 +196,7 @@ export async function* runAgent(r: AgentRun): AsyncGenerator<AgentEvent> {
   }
   r = { ...r, system: [r.system, PROTECT_RULE].filter(Boolean).join("\n\n") }
   const env: Record<string, string> = {}
-  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "POE_API_KEY"].includes(k)) env[k] = v
+  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "POE_API_KEY"].includes(k.toUpperCase())) env[k] = v
   env.NO_COLOR = "1"
   const cmd = buildCommand(r)
   const textMode = r.agent === "opencode" || r.agent === "gemini"
@@ -208,7 +208,8 @@ export async function* runAgent(r: AgentRun): AsyncGenerator<AgentEvent> {
   let proc: ReturnType<typeof Bun.spawn>
   try {
     const finalCmd = whole ? wrap(cmd, [r.cwd, ...agentStateDirs(r.agent)], r.cwd) : guard(cmd, r.cwd)
-    proc = Bun.spawn(finalCmd, { cwd: r.cwd, env, stdin: textMode ? "ignore" : "pipe", stdout: "pipe", stderr: "pipe", detached: true })
+    proc = Bun.spawn(launchable(finalCmd, r.cwd), { cwd: r.cwd, env, stdin: textMode ? "ignore" : "pipe", stdout: "pipe", stderr: "pipe", ...GROUP })
+    adopt(proc)
   } catch (e) {
     yield { type: "error", message: `${r.agent} : lancement impossible (${(e as Error).message})` }
     return

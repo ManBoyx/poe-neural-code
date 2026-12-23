@@ -6,28 +6,27 @@ discussion. Une contribution acceptée implique la cession des droits sur le cod
 ## Structure
 | Dossier | Contenu |
 |---|---|
-| `src/poe_neural_code/` | moteur Eclipse (Python 3.11+, Textual) |
-| `desktop/` | application desktop (Tauri 2 : Rust dans `src-tauri/`, interface TypeScript + xterm.js dans `src/`) |
+| `ts/` | Eclipse 5 : moteur et terminal (TypeScript, Bun, OpenTUI) |
+| `desktop/` | application de bureau (Tauri 2 : Rust dans `src-tauri/`, interface Preact dans `src/v5/`) |
 | `android/` | application Android (Kotlin) |
-| `packaging/` | PyInstaller, conteneur de construction Linux, script portable Windows, manifeste de release, install.sh |
-| `.github/workflows/` | CI (tests Linux + Windows) et publication sur tag |
+| `packaging/` | construction du terminal, du moteur et des installateurs Linux et Windows, publication |
+| `src/poe_neural_code/` | ancienne version Python, plus publiée |
+| `.github/workflows/` | CI, compilation Linux et Windows (`compiler.yml`), publication signée sur tag (`release.yml`) |
 
 ## Travailler en local
 ```sh
-python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
-pytest -q                                   # moteur
-packaging/linux/build-local.sh              # AppImage, deb, rpm dans un conteneur (podman ou docker)
+(cd ts && bun install && bun x tsc --noEmit && bun test)   # moteur et terminal
+packaging/cli-ts/package.sh                 # exécutable du terminal, pour le système où l'on est
+packaging/linux/build-local.sh              # bureau Linux dans un conteneur (podman ou docker)
 cd desktop && npm ci && npx tsc --noEmit    # interface
 ```
 
 ## Règles
-- **Aucun emoji** dans le code ou l'interface : les icônes sont des glyphes Nerd Fonts (`ui/icons.py`, `desktop/src/main.ts`).
-- **Différences Linux / Windows** : uniquement dans `platform_compat.py` (moteur), `shells.rs` et `pty.rs` (desktop).
+- **Aucun emoji** dans le code ou l'interface : les icônes sont des glyphes Nerd Fonts (`ts/src/ui/theme.ts`, `desktop/src/v5/`).
+- **Aucune version Linux sans son `.exe`** : toute partie construite pour Linux l'est aussi pour Windows, avec le même numéro.
+- **Différences Linux / Windows** : regroupées dans `ts/src/core/windows.ts` (moteur) et `desktop/src-tauri/` (bureau).
 - **Secrets** : aucun secret dans le dépôt, les tests ou les journaux.
 - **Tests** : chaque modification est accompagnée de ses tests. La CI doit passer sous Linux ET Windows.
 
 ## Publier une version
-1. Mettre le même numéro dans `pyproject.toml`, `desktop/package.json`, `desktop/src-tauri/tauri.conf.json` et `android/gradle.properties` (la CI le vérifie).
-2. Ajouter la section `## X.Y.Z — date` dans `CHANGELOG.md` : c'est le journal affiché par l'application.
-3. `git tag vX.Y.Z && git push origin vX.Y.Z` pour une version stable, ou `vX.Y.Z-beta.N` pour une bêta.
-   La CI vérifie tout, construit, signe et publie.
+Voir [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) : compilation sur GitHub, contrôle du `.exe`, publication.

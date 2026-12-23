@@ -1,5 +1,6 @@
 # Publication d'une version : à chaque tag vX.Y.Z (stable) ou vX.Y.Z-beta.N (bêta).
-# Construit Linux (AppImage, deb, rpm), Windows (NSIS, MSI, portable) et Android (APK), signe les paquets,
+# Construit le terminal (Linux et .exe), le bureau Linux (AppImage, deb, rpm) et Windows (NSIS, MSI, portable) et
+# Android (APK), signe les paquets, refuse toute version Linux sans son .exe,
 # puis publie dans le dépôt PUBLIC de distribution (aucun code source n'y est copié).
 #
 # Secrets requis (Settings > Secrets and variables > Actions) — à créer vous-même, jamais dans le dépôt :
@@ -32,17 +33,17 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           python3 - "$V" <<'PY'
-          import json, re, sys, tomllib
+          import json, re, sys
           v = sys.argv[1]
           conf = json.load(open("desktop/src-tauri/tauri.conf.json"))
-          py = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          ts = json.load(open("ts/package.json"))["version"]
           apk = re.search(r"^eclipseVersion=(.+)$", open("android/gradle.properties").read(), re.M).group(1).strip()
           npm = json.load(open("desktop/package.json"))["version"]
           errs = []
           if apk != v: errs.append(f"android/gradle.properties = {apk}")
           if npm != v: errs.append(f"desktop/package.json = {npm}")
           if conf["version"] != v: errs.append(f"tauri.conf.json = {conf['version']}")
-          if py != v: errs.append(f"pyproject.toml = {py}")
+          if ts != v: errs.append(f"ts/package.json = {ts}")
           if not conf["plugins"]["updater"]["pubkey"].strip(): errs.append("clé publique de mise à jour vide (docs/MISES-A-JOUR.md)")
           if not re.search(rf"^##\s+\[?v?{re.escape(v)}\b", open("CHANGELOG.md", encoding="utf-8").read(), re.M):
               errs.append(f"aucune section « ## {v} » dans CHANGELOG.md")
@@ -50,6 +51,13 @@ jobs:
           PY
           echo "version=$V" >> "$GITHUB_OUTPUT"
           if [[ "$V" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
+  terminal:
+    name: Terminal
+    needs: verifier
+    uses: ./.github/workflows/compiler.yml
+    with:
+      bureau: false
 
   linux:
     name: Linux (AppImage, deb, rpm)
@@ -192,7 +200,7 @@ jobs:
 
   publier:
     name: Publication dans le dépôt de distribution
-    needs: [verifier, linux, windows, android]
+    needs: [verifier, terminal, linux, windows, android]
     runs-on: ubuntu-latest
     env:
       V: ${{ needs.verifier.outputs.version }}
@@ -203,6 +211,8 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Chaque version Linux a son .exe
+        run: python3 packaging/release/verifier_exe.py dist
       - name: Manifeste de mise à jour et sommes SHA-256
         run: python3 packaging/release/make_manifest.py --version "$V" --repo "$RELEASES_REPO" --dir dist --changelog CHANGELOG.md
       - name: Copies à nom fixe (liens « dernière version » du README)
@@ -214,21 +224,22 @@ jobs:
           cp "Eclipse_${V}_x64-setup.exe" Eclipse_x64-setup.exe
           cp "Eclipse_${V}_x64_portable.zip" Eclipse_x64_portable.zip
           if ls Eclipse_*_x64_fr-FR.msi >/dev/null 2>&1; then cp Eclipse_*_x64_fr-FR.msi Eclipse_x64.msi; fi
+          # clé publique écrite dans install.sh AVANT le calcul : son empreinte est celle du fichier publié
+          PUB=$(python3 -c "import json;print(json.load(open('../desktop/src-tauri/tauri.conf.json'))['plugins']['updater']['pubkey'])" | base64 -d | tail -1)
+          sed "s|^PUBKEY=\"\"|PUBKEY=\"$PUB\"|" ../packaging/release/install.sh > install.sh
+          grep -q "^PUBKEY=\"RW" install.sh
           # SHA256SUMS couvre aussi ces copies
           sha256sum $(ls | grep -vE '\.sig$|^latest\.json$|^SHA256SUMS') > SHA256SUMS
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
-      - name: Signature de SHA256SUMS (vérifiable avec minisign) et script d'installation
+      - name: Signature de SHA256SUMS (vérifiable avec minisign)
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           npx --yes @tauri-apps/cli@2.13.1 signer sign dist/SHA256SUMS
           base64 -d dist/SHA256SUMS.sig > dist/SHA256SUMS.minisig && rm dist/SHA256SUMS.sig
-          PUB=$(python3 -c "import json;print(json.load(open('desktop/src-tauri/tauri.conf.json'))['plugins']['updater']['pubkey'])" | base64 -d | tail -1)
-          sed "s|^PUBKEY=\"\"|PUBKEY=\"$PUB\"|" packaging/release/install.sh > dist/install.sh
-          grep -q "^PUBKEY=\"RW" dist/install.sh
       - name: Release GitHub
         run: |
           python3 -c "import json;print(json.load(open('dist/latest.json'))['notes'] or 'Voir CHANGELOG.md')" > notes.md

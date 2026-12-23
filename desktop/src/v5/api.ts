@@ -152,7 +152,7 @@ export interface EngineState {
   modelParams: { name: string; kind: string; choices?: string[]; description?: string }[];
   modelOptions: Record<string, unknown>; modelOutput: string[] | null; deepResearch: { provider: string; id: string }[];
   recents: (Choice & { at: number })[]; busy: boolean; title: string; conv: number | null; space: Space;
-  perm: string; bypassVerified: boolean; sandbox: boolean; sandboxPref?: boolean;
+  perm: string; bypassVerified: boolean; sandbox: boolean; sandboxPref?: boolean; sandboxTool?: { ok: boolean; reason?: string };
   agents: { id: string; label: string; installed: boolean; version?: string; install?: string }[];
   detecting?: boolean;
   providers: { id: string; label: string; recommended: boolean; local: boolean; key: string; models: number }[];

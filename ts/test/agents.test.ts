@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { buildCommand, parseLine, runAgent, type AgentEvent } from "../src/core/agents"
+import { alive, fakeProgram } from "./aide"
 
 let dir: string
 beforeEach(() => (dir = mkdtempSync(join(tmpdir(), "eclipse-agents-"))))
@@ -48,6 +49,9 @@ function fakeAgent(script: string): string {
   return p
 }
 
+/** Faux agent qui marche aussi sous Windows : lit sa demande, puis exécute `js` (`dire` écrit un événement). */
+const agentJs = (js: string) => fakeProgram(dir, "faux-agent-js", `process.stdin.resume(); process.stdin.on("end", () => { const dire = (o) => console.log(JSON.stringify(o)); ${js} })`)
+
 async function collect(gen: AsyncGenerator<AgentEvent>) {
   const out: AgentEvent[] = []
   for await (const e of gen) out.push(e)
@@ -55,13 +59,13 @@ async function collect(gen: AsyncGenerator<AgentEvent>) {
 }
 
 test("lecture au fil de l'eau, outils suivis, code de sortie expliqué", async () => {
-  const bin = fakeAgent(`cat > /dev/null
-echo '{"type":"system","subtype":"init","session_id":"s1","model":"m"}'
-echo '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls"}}]}}'
-echo '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"a.txt"}]}}'
-echo '{"type":"assistant","message":{"content":[{"type":"text","text":"fini"}]}}'
-echo 'boum' >&2
-exit 2`)
+  const events = [
+    { type: "system", subtype: "init", session_id: "s1", model: "m" },
+    { type: "assistant", message: { content: [{ type: "tool_use", id: "t1", name: "Bash", input: { command: "ls" } }] } },
+    { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t1", content: "a.txt" }] } },
+    { type: "assistant", message: { content: [{ type: "text", text: "fini" }] } },
+  ]
+  const bin = agentJs(`${JSON.stringify(events)}.forEach(dire); console.error("boum"); process.exitCode = 2`)
   const ev = await collect(runAgent({ agent: "claude", binary: bin, cwd: dir, prompt: "x", power: "lecture" }))
   expect(ev.map((e) => e.type)).toEqual(["session", "tool", "tool", "text", "error", "done"])
   expect(ev[2]).toMatchObject({ done: true, ok: true, name: "Bash", output: "a.txt" })
@@ -69,12 +73,17 @@ exit 2`)
 })
 
 test("agent muet arrêté (et ses enfants), Échap interrompt proprement", async () => {
-  const bin = fakeAgent("cat > /dev/null\n/bin/sleep 60 &\n/bin/sleep 60\n")
+  const pids = join(dir, "pids")
+  const bin = agentJs(`const enfant = require("child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "inherit" });
+    require("fs").writeFileSync(${JSON.stringify(pids)}, process.pid + " " + enfant.pid); setTimeout(() => {}, 60000)`)
   const t0 = Date.now()
   const ev = await collect(runAgent({ agent: "claude", binary: bin, cwd: dir, prompt: "x", power: "lecture", idleMs: 1200 }))
   expect(Date.now() - t0).toBeLessThan(6000)
   expect((ev[0] as any).message).toContain("aucun signe de vie")
-  expect(Bun.spawnSync(["pgrep", "-f", "^/bin/sleep 60$"]).stdout.toString().trim()).toBe("") // motif ancré : ne reconnaît pas la ligne de commande du test lui-même
+  const started = readFileSync(pids, "utf8").split(" ").map(Number)
+  expect(started.length).toBe(2)
+  if (process.platform !== "linux") expect(started.filter(alive)).toEqual([]) // sous Linux, l'agent a ses propres numéros (espace de PID privé)
+  else expect(Bun.spawnSync(["pgrep", "-f", "setTimeout\\(\\(\\) => \\{\\}, 60000\\)$"]).stdout.toString().trim()).toBe("")
   const ac = new AbortController()
   setTimeout(() => ac.abort(), 300)
   const ev2 = await collect(runAgent({ agent: "claude", binary: bin, cwd: dir, prompt: "x", power: "lecture", signal: ac.signal }))
@@ -83,7 +92,7 @@ test("agent muet arrêté (et ses enfants), Échap interrompt proprement", async
 
 test("les clés d'API ne sont pas transmises à l'agent", async () => {
   process.env.ANTHROPIC_API_KEY = "ne-doit-pas-passer"
-  const bin = fakeAgent('cat > /dev/null\necho "{\\"type\\":\\"assistant\\",\\"message\\":{\\"content\\":[{\\"type\\":\\"text\\",\\"text\\":\\"cle=${ANTHROPIC_API_KEY:-absente}\\"}]}}"')
+  const bin = agentJs('dire({ type: "assistant", message: { content: [{ type: "text", text: "cle=" + (process.env.ANTHROPIC_API_KEY ?? "absente") }] } })')
   const ev = await collect(runAgent({ agent: "claude", binary: bin, cwd: dir, prompt: "x", power: "lecture" }))
   delete process.env.ANTHROPIC_API_KEY
   expect(ev.find((e) => e.type === "text")).toEqual({ type: "text", text: "cle=absente" })

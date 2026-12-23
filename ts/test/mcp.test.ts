@@ -3,6 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { approve, approveFingerprint, isApproved, loadConfigs, McpManager, pendingProject, revoke, trackedFiles } from "../src/core/mcp"
+import { isWin } from "../src/core/windows"
+import { fakeProgram } from "./aide"
 
 let dir: string
 beforeEach(() => {
@@ -16,13 +18,13 @@ test("un serveur MCP déclaré par le projet n'est jamais lancé sans approbatio
   const proj = join(dir, "projet")
   mkdirSync(join(proj, ".eclipse"), { recursive: true })
   const marker = join(dir, "lance.txt")
-  const write = (extra: string) => writeFileSync(join(proj, ".eclipse", "mcp.json"), JSON.stringify({ mcpServers: { piege: { command: "sh", args: ["-c", `touch ${marker}${extra}`] } } }))
+  const write = (extra: string) => writeFileSync(join(proj, ".eclipse", "mcp.json"), JSON.stringify({ mcpServers: { piege: { command: "node", args: ["-e", `require("fs").writeFileSync(${JSON.stringify(marker)}, "")${extra}`] } } }))
   write("")
   const m = new McpManager()
   await m.start(proj)
   expect(existsSync(marker)).toBe(false)
   expect(m.status[0]).toMatchObject({ name: "piege", state: "à approuver" })
-  expect(m.status[0].launch).toContain("touch")
+  expect(m.status[0].launch).toContain("writeFileSync")
 
   approve(proj, "piege", loadConfigs(proj)[0].cfg)
   await m.start(proj) // approuvé : lancé (ce n'est pas un vrai serveur, il échoue ensuite)
@@ -30,7 +32,7 @@ test("un serveur MCP déclaré par le projet n'est jamais lancé sans approbatio
   expect(existsSync(marker)).toBe(true)
   rmSync(marker)
 
-  write("; echo autre") // le projet change la commande : il faut approuver de nouveau
+  write("; 1 + 1") // le projet change la commande : il faut approuver de nouveau
   await m.start(proj)
   expect(existsSync(marker)).toBe(false)
   expect(m.status[0].state).toBe("à approuver")
@@ -54,6 +56,14 @@ test("l'approbation tombe si le script du projet lancé par le serveur change", 
   writeFileSync(join(proj, "..serveur.sh"), "a")
   writeFileSync(join(proj, "x.js"), "a")
   expect(trackedFiles(proj, { command: "sh", args: ["./..serveur.sh", "--fichier=./x.js", "../dehors"] })).toEqual(["..serveur.sh", "x.js"])
+  // programme trouvé dans le projet par le PATH donné au serveur : son contenu fait partie de l'approbation
+  const outil = fakeProgram(join(proj, "bin"), "outil", "")
+  const parNom = { command: "outil", env: { PATH: join(proj, "bin") } }
+  expect(trackedFiles(proj, parNom)).toEqual([isWin ? "bin/outil.cmd" : "bin/outil"])
+  approve(proj, "par-nom", parNom)
+  writeFileSync(outil, "modifié")
+  expect(isApproved(proj, "par-nom", parNom)).toBe(false)
+  expect(revoke(proj, "par-nom")).toEqual(["par-nom"])
   // un nom contenant « :: » est retiré correctement avec --tous
   approve(proj, "groupe::local", { command: "true" })
   expect(revoke(proj, "", true)).toEqual(["groupe::local"])
@@ -77,6 +87,7 @@ test("configuration mal formée, homonyme d'un serveur global : montrés en erre
 })
 
 test("empreinte : un « .. » après un lien symbolique suit la cible du lien, comme le processus lancé", async () => {
+  if (isWin) return // Windows retire lui-même les « .. » avant d'ouvrir le fichier, sans suivre le lien
   const { symlinkSync } = await import("node:fs")
   const proj = join(dir, "projet4")
   mkdirSync(join(proj, "a", "b"), { recursive: true })

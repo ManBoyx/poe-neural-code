@@ -1,5 +1,8 @@
 # Mises à jour d'Eclipse
 
+**Terminal** (Linux et Windows) : relancez la commande d'installation du [README](../README.md) ; la version précédente est gardée.
+La suite concerne l'**application de bureau**.
+
 ## Ce que fait l'application
 
 1. **Quand :** 15 s après le démarrage, puis toutes les 1, 6 ou 24 h (6 h par défaut). Tout est réglable dans Réglages,
@@ -52,17 +55,16 @@ Ne collez jamais la clé privée ni son mot de passe dans un chat, un ticket ou 
    - `TAURI_SIGNING_PRIVATE_KEY` : tout le contenu du fichier `eclipse-updater.key` ;
    - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` : le mot de passe choisi à l'étape 1.
 
-## Dépôt de code privé : dépôt public réservé aux releases
+## Dépôt réservé aux versions publiées
 
-Si le dépôt du code reste privé, ses releases ne sont pas téléchargeables par vos utilisateurs.
-La solution retenue est un dépôt **public** `ManBoyx/eclipse-releases` **sans aucun code source**. Il contient :
+Les versions sortent dans un dépôt à part, `ManBoyx/eclipse-releases`, **sans code source**. Il contient :
 - un README avec les commandes d'installation, la LICENSE et le CHANGELOG ;
 - dans ses Releases : les paquets, `latest.json`, `SHA256SUMS` et les signatures `.sig`.
 
-La CI du dépôt privé y publie grâce à un jeton à portée réduite (secret `RELEASES_TOKEN`) :
+La CI du dépôt de code y publie grâce à un jeton à portée réduite (secret `RELEASES_TOKEN`) :
 - type : jeton « fine-grained » ;
 - dépôt autorisé : `eclipse-releases` uniquement ;
 - permission : Contents en lecture et écriture ;
 - expiration : 1 an.
 
-La création de ce dépôt se fait à l'étape 4, après votre accord.
+Détail de la compilation et de la publication : [DISTRIBUTION.md](DISTRIBUTION.md).

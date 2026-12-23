@@ -12,6 +12,7 @@ import { dataDir } from "./paths"
  * il dure jusqu'à la fermeture d'Eclipse.
  */
 import { available as sandboxAvailable } from "./sandbox"
+import { isWin, WINDOWS_DESTRUCTIVE } from "./windows"
 export type PermMode = "demander" | "modifications" | "lecture" | "bypass" | "bypass-total"
 
 export const PERM_LABEL: Record<PermMode, string> = {
@@ -42,8 +43,8 @@ const DESTRUCTIVE = [
   /\b(curl|wget)\b[^|]*\|\s*(sudo\s+)?(ba|z)?sh\b/,
 ]
 
-export function isDestructive(command: string): boolean {
-  return DESTRUCTIVE.some((r) => r.test(command))
+export function isDestructive(command: string, windows = isWin): boolean {
+  return [...DESTRUCTIVE, ...(windows ? WINDOWS_DESTRUCTIVE : [])].some((r) => r.test(command))
 }
 
 export class Permissions {
@@ -57,6 +58,7 @@ export class Permissions {
   setMode(m: PermMode): void {
     if ((m === "bypass" || m === "bypass-total") && !this.bypassVerified) throw new Error("bypass non vérifié")
     // sans bubblewrap, rien n'enferme les commandes dans le projet ni ne protège les fichiers d'Eclipse : pas de bypass
+    if ((m === "bypass" || m === "bypass-total") && isWin) throw new Error("pas de bypass sous Windows : la sandbox n'existe que sous Linux")
     if ((m === "bypass" || m === "bypass-total") && process.platform === "linux" && !sandboxAvailable().ok)
       throw new Error("le bypass exige bubblewrap (paquet bubblewrap) : sans lui, rien ne protège le projet ni les fichiers d'Eclipse")
     // quitter le bypass total retire aussi la vérification : le réactiver redemande le mot de passe (même instance)

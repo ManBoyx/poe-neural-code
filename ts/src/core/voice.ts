@@ -29,6 +29,9 @@ export interface VoiceSetup {
   missing: string[]
 }
 
+/** Pourquoi le micro ne peut pas être lu, quand `record` est absent. */
+export const NO_RECORDER = process.platform === "win32" ? "pas encore disponible sous Windows" : "enregistreur absent : installez le paquet alsa-utils (arecord)"
+
 export function setup(prefer: "base" | "small" = "base"): VoiceSetup {
   const v = voiceDir()
   const has = (p: string) => (existsSync(p) ? p : undefined)

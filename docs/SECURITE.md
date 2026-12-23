@@ -63,6 +63,16 @@ Ce qui reste vérifiable gratuitement :
 - `SHA256SUMS` est publié et signé ;
 - le README explique comment vérifier un téléchargement.
 
+## Eclipse 5 sous Windows
+- **Clés d'API** : Gestionnaire d'identification, par l'accès intégré à Bun. Aucun fichier de repli.
+- **Pas de sandbox** : une commande acceptée tourne avec vos droits. Elle est donc toujours confirmée, et le bypass est refusé.
+- **Texte d'une demande jamais exécuté** : les agents installés par npm sont lancés avec Node et non par `cmd.exe`, où un `&` lancerait
+  une autre commande. Un lanceur `.cmd` inconnu n'est accepté qu'avec des arguments sans caractère spécial.
+- **Programmes cherchés dans le PATH seulement**, jamais dans le dossier du projet (un projet pourrait contenir un faux `git.exe`).
+- **Chemins refusés** aux outils de fichiers : partages réseau, `\\?\`, `\\.\` et flux cachés (`fichier.txt:autre`).
+- Commandes `runas`, `sudo` et `Start-Process -Verb RunAs` refusées aux modèles ; suppressions récursives, formatage et scripts
+  téléchargés puis exécutés sont signalés comme destructeurs.
+
 ## Limites connues
 - Les commandes lancées par l'IA ne sont **pas isolées** (pas de bac à sable). Il y a une confirmation, et
   l'élévation de privilèges (sudo, runas) est toujours refusée ; voir `docs/LIMITES.md`.

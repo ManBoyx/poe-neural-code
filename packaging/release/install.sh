@@ -14,7 +14,7 @@ BASE="${ECLIPSE_BASE_URL:-https://github.com/$REPO/releases/latest/download}"  #
 say() { printf '\033[1;35m>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31mErreur :\033[0m %s\n' "$*" >&2; exit 1; }
 
-[ "$(uname -s)" = Linux ] || die "ce script est pour Linux ; Windows : voir le README."
+[ "$(uname -s)" = Linux ] || die "ce script est pour Linux. Windows (PowerShell) : irm https://github.com/$REPO/releases/latest/download/install.ps1 | iex"
 [ "$(uname -m)" = x86_64 ] || die "seule l'architecture x86_64 est publiée."
 case "$FORMAT" in
   cli)      FILE="eclipse-cli_linux-x86_64.tar.gz" ;;

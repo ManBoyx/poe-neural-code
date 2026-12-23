@@ -14,6 +14,8 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { createHash } from "node:crypto"
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { launchable } from "./proc"
+import { mergeEnv } from "./windows"
 import { dataDir } from "./paths"
 
 export interface McpServerConfig {
@@ -73,6 +75,11 @@ export function trackedFiles(cwd: string, cfg: McpServerConfig): string[] {
     return []
   }
   const parts = [cfg.command, ...(cfg.args ?? [])].flatMap((x) => (x ? [x, ...(x.includes("=") ? [x.slice(x.indexOf("=") + 1)] : [])] : []))
+  // programme donné par son seul nom : celui que le PATH du serveur désigne peut être dans le projet
+  if (cfg.command && !/[\\/]/.test(cfg.command)) {
+    const found = Bun.which(cfg.command, { PATH: mergeEnv(process.env, cfg.env ?? {}).PATH ?? "", cwd })
+    if (found) parts.push(found)
+  }
   for (const part of parts) {
     // résolution physique, comme le fera le processus lancé (un « .. » après un lien suit la cible du lien) :
     // pas de normalisation lexicale avant realpath
@@ -85,7 +92,7 @@ export function trackedFiles(cwd: string, cfg: McpServerConfig): string[] {
     const rel = relative(root, real)
     if (!rel || isAbsolute(rel) || rel.split(/[\\/]/)[0] === "..") continue // hors du projet
     try {
-      if (statSync(real).isFile()) out.add(rel)
+      if (statSync(real).isFile()) out.add(rel.replaceAll(sep, "/"))
     } catch {}
   }
   return [...out].sort()
@@ -206,8 +213,10 @@ export class McpManager {
         const client = new Client({ name: "eclipse", version: VERSION })
         this.connecting.add(client) // fermé aussi par close() pendant la connexion
         try {
+          const env = mergeEnv(process.env, c.cfg.env ?? {}) // le PATH donné au serveur sert aussi à trouver son programme
+          const [command, ...args] = c.cfg.url ? [] : launchable([c.cfg.command!, ...(c.cfg.args ?? [])], cwd, env.PATH)
           const transport = c.cfg.url ? new StreamableHTTPClientTransport(new URL(c.cfg.url))
-            : new StdioClientTransport({ command: c.cfg.command!, args: c.cfg.args ?? [], env: { ...(process.env as Record<string, string>), ...(c.cfg.env ?? {}) }, cwd, stderr: "ignore" })
+            : new StdioClientTransport({ command, args, env, cwd, stderr: "ignore" })
           await Promise.race([client.connect(transport), new Promise((_, rej) => setTimeout(() => rej(new Error("pas de réponse en 20 s")), 20_000))])
           const res = await client.listTools()
           if (gen !== this.gen) return void client.close().catch(() => {}) // relancé ou retiré entre-temps : rien n'est publié

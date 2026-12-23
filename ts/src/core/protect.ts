@@ -5,7 +5,7 @@
  * projet ; reprendre un projet, c'est revenir dans son dossier.
  */
 import { existsSync, mkdirSync, readdirSync, realpathSync, statSync } from "node:fs"
-import { basename, dirname, join, relative, resolve } from "node:path"
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { dataDir, home } from "./paths"
 
 /** Vrai dans un exécutable compilé (`bun build --compile`) : le code est alors dans un système de fichiers virtuel. */
@@ -36,11 +36,11 @@ const real = (p: string) => {
   let cur = resolve(p)
   const tail: string[] = []
   while (!existsSync(cur) && dirname(cur) !== cur) {
-    tail.unshift(cur.slice(dirname(cur).length + 1))
+    tail.unshift(basename(cur))
     cur = dirname(cur)
   }
   try {
-    return join(realpathSync(cur), ...tail)
+    return join(realpathSync.native(cur), ...tail)
   } catch {
     return resolve(p)
   }
@@ -71,7 +71,7 @@ export function guardPaths(): string[] {
 
 const inside = (p: string, root: string) => {
   const r = relative(root, p)
-  return r === "" || (!r.startsWith("..") && !r.startsWith("/"))
+  return r === "" || (!r.startsWith("..") && !isAbsolute(r))
 }
 
 /** Vrai si écrire à cet endroit toucherait les fichiers d'Eclipse. */
@@ -88,7 +88,7 @@ export function isProtected(p: string): boolean {
 /** Le dossier de travail convient-il à un travail qui écrit ? Sinon il faut choisir ou créer un projet. */
 export function needsProject(cwd: string): boolean {
   const c = real(cwd)
-  return isProtected(c) || c === real(home()) || c === real(projectsRoot()) || c === "/"
+  return isProtected(c) || c === real(home()) || c === real(projectsRoot()) || dirname(c) === c
 }
 
 /** Nom de dossier propre tiré d'un texte (« Faites un snake à deux » -> « snake-a-deux »). */
