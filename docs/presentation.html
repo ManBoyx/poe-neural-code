@@ -100,7 +100,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     <div class="top">
       <h1>Un agent de programmation dans ton terminal, qui garde la mémoire de tes projets.</h1>
       <div>
-        <p class="lead">Eclipse travaille avec Poe, Claude Code et Codex, suit ta consommation et enferme ses commandes dans une sandbox. Un seul exécutable, rien à installer à côté.</p>
+        <p class="lead">Eclipse travaille avec Poe, Claude Code et Codex, suit ta consommation et enferme ses commandes dans une sandbox (sous Linux). Un seul exécutable, rien à installer à côté.</p>
         <div class="cmd"><code id="inst">curl -fsSL https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.sh <b>|</b> sh</code><button type="button" data-copy="inst">Copier</button></div>
         <p class="small">Linux x86-64 · installe <code>~/.local/bin/Eclipse</code> après vérification de l'empreinte SHA-256. <a href="#installer">Windows et application de bureau</a></p>
       </div>
@@ -208,10 +208,10 @@ const feat=[
 document.getElementById('feat').innerHTML=feat.map(([d,t,p])=>`<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>${t}</h3><p>${p}</p></div>`).join('');
 
 const sec=[
-  ['Sandbox bubblewrap','Active par défaut. <code>/sandbox</code> la coupe ou la remet. Claude Code y est enfermé en entier.'],
+  ['Sandbox bubblewrap (Linux)','Active par défaut. Sous Windows, pas de sandbox : chaque commande est confirmée et tourne avec tes droits. <code>/sandbox</code> la coupe ou la remet. Claude Code y est enfermé en entier.'],
   ['Aucune élévation de droits','no_new_privs pour les commandes et les agents ; sudo, doas, pkexec, run0 et su refusés où qu\'ils soient.'],
   ['Fichiers d\'Eclipse protégés','Aucun modèle ni agent n\'y écrit ; avec bubblewrap, ils sont en lecture seule, même en bypass.'],
-  ['Bypass encadré','Mot de passe de l\'ordinateur demandé une fois, refusé sans bubblewrap. <code>/bypass off</code> l\'arrête.'],
+  ['Bypass encadré (Linux)','Indisponible sous Windows. Mot de passe de l\'ordinateur demandé une fois, refusé sans bubblewrap. <code>/bypass off</code> l\'arrête.'],
   ['Projet sans pouvoir sur Eclipse','Les fichiers .env et bunfig.toml du dossier ouvert ne sont jamais lus par l\'exécutable.']
 ];
 document.getElementById('sec').innerHTML=sec.map(([a,b])=>`<tr><td data-l="Protection"><b>${a}</b></td><td data-l="Effet">${b}</td></tr>`).join('');

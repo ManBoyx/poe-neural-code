@@ -27,7 +27,9 @@ essai() {
   pkill -s $APP -x eclipse-termina || true # nom coupé à 15 caractères par Linux
   for _ in $(seq 15); do sleep 1; pgrep -s $APP -x eclipse-engine >/dev/null || break; done
   pgrep -s $APP -x eclipse-engine >/dev/null && die "$nom : le moteur survit à l'application"
-  wait $APP 2>/dev/null || true
-  echo "$nom : fenêtre, moteur et arrêt vérifiés"
+  for _ in $(seq 10); do pgrep -s $APP -x eclipse-termina >/dev/null || break; sleep 1; done
+  pgrep -s $APP -x eclipse-termina >/dev/null && die "$nom : l'application ne s'arrête pas"
+  pkill -s $APP || true # bus et portails de la session d'essai
+  echo "$nom : fenêtre et moteur démarrés, rien ne reste après l'arrêt"
 }
 for p in "$@"; do essai "$(basename "$p")" "$p"; done

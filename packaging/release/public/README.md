@@ -57,7 +57,8 @@ sont confirmées une par une et tournent avec vos droits. Git est conseillé (`w
 | Windows 10 et 11 (64 bits) | [Eclipse_x64-setup.exe](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64-setup.exe) (conseillé) · [Eclipse_x64.msi](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64.msi) · [Eclipse_x64_portable.zip](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64_portable.zip) (sans installation) |
 
 L'AppImage se rend exécutable avant le premier lancement : `chmod +x Eclipse_amd64.AppImage`. Les fichiers Windows ne sont pas signés non plus.
-L'application partage ses projets, ses sessions et ses clés avec le terminal. Elle ne se met pas encore à jour toute seule : téléchargez la nouvelle
+L'application partage ses projets, ses sessions et ses clés avec le terminal (sauf la version portable, qui garde ses données dans son dossier
+`data`). Elle ne se met pas encore à jour toute seule : téléchargez la nouvelle
 version ici. Les empreintes de tous les fichiers sont dans `SHA256SUMS`.
 
 ### macOS, Android

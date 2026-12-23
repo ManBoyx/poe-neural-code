@@ -121,7 +121,7 @@ jobs:
             cp ../../../../../build/portable/*.zip ../../../../../out/Eclipse_x64_portable.zip
           fi
           ls -la ../../../../../out
-      - name: "Paquet deb et AppImage : lancement, moteur en marche, arrêt propre (écran virtuel)"
+      - name: "Paquet deb et AppImage : lancement, moteur en marche, rien ne reste après l'arrêt (écran virtuel)"
         if: matrix.nom == 'linux'
         run: |
           sudo apt-get install -y xvfb xdotool dbus-x11 ./out/Eclipse_amd64.deb
