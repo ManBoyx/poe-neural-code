@@ -52,7 +52,8 @@ def script(body: dict) -> dict:
     if "Lance la commande" in content:
         return {"calls": [_call("run_command", {"command": "echo salut > sortie.txt && ls"})]}
     if "Écris la note" in content:
-        return {"calls": [_call("write_file", {"path": "note.md", "content": "# Note\nune ligne\n"})]}
+        note = {"calls": [_call("write_file", {"path": "note.md", "content": "# Note\nune ligne\n"})]}
+        return note | ({"text": "mot " * 20, "delay": 0.05} if "lentement" in content else {})
     if "lentement" in content:
         return {"thinking": "Je prends mon temps.", "text": "mot " * 400, "delay": 0.05}
     if "graphique" in content:

@@ -4,7 +4,7 @@
  * Trois espaces : Conversation (graphiques, micro, appel), Work (projet, agent ou /cg avec onglets), Médias.
  * Même moteur, mêmes données que le terminal (mémoire, sessions, consommation, clés, MCP, projets).
  */
-import { useEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { ApiError, connect, copyText, events, get, isDesktop, post, restartEngine, type EngineState, type MediaModel, type SessionRow, type Space } from "./api";
 import { I } from "./icons";
 import { safeUrl } from "./markdown";
@@ -191,7 +191,8 @@ export function App() {
   }, []);
 
   // raccourcis : Échap arrête, Ctrl+N nouvelle discussion, Ctrl+K modèles, Ctrl+B barre latérale
-  useEffect(() => {
+  // (avant l'affichage : une demande d'autorisation qui vient d'apparaître est connue ici, Échap n'arrête donc pas le tour)
+  useLayoutEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (e.key === "Escape" && sheet && !overlay && !perm) { setSheet(null); return; }
       if (e.key === "Escape" && st?.busy && !overlay && !perm) { post("/api/interrupt").catch(() => {}); return; }

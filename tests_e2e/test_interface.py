@@ -205,14 +205,18 @@ def test_echap_refuse_une_modification(work, bench):
 
 
 def test_echap_des_l_apparition_de_la_demande(work, bench):
-    """Échap à l'instant même où la demande entre dans la page : refusé, pas perdu."""
+    """Échap à l'instant même où la demande entre dans la page : seule la demande est refusée, le tour va à son terme."""
+    interrupts: list[str] = []
+    work.on("request", lambda r: interrupts.append(r.url) if r.url.endswith("/api/interrupt") else None)
     work.evaluate("""() => new MutationObserver((_, o) => {
         if (!document.querySelector('[role=alertdialog]')) return;
         o.disconnect();
         document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     }).observe(document.body, { childList: true, subtree: true })""")
-    send(work, "Écris la note")
+    send(work, "Écris la note lentement")  # l'interface a le temps de savoir qu'une réponse est en cours
     expect(answer(work)).to_contain_text("modification refusée par l'utilisateur", timeout=SLOW)
+    finished(work)
+    assert interrupts == []
     assert not (bench.projects / "demo" / "note.md").exists()
 
 
