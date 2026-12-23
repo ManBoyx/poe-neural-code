@@ -1,5 +1,12 @@
 # Journal des versions
 
+## À venir (pas encore publié)
+- Composants mis à jour pour corriger des failles connues. Terminal : cross-spawn, hono, solid-js (et seroval).
+  Application de bureau : DOMPurify, Tauri 2.13, serde_json, url, cookie.
+- L'audit automatique des dépendances couvre aussi le terminal (`ts/bun.lock`), qui était oublié.
+- Essais de l'interface de bureau réécrits pour la version 5 : vrai moteur, faux fournisseur et faux agents.
+- README réécrit pour la version 5 ; l'ancienne documentation est dans `docs/ANCIENNE-VERSION-PYTHON.md`.
+
 ## 5.0.3 — CLI (30 novembre 2026)
 - Limites d'abonnement de Claude Code et de Codex (fenêtre de 5 heures et fenêtre hebdomadaire) dans `/usage` :
   pourcentage utilisé et remise à zéro. Claude Code : demandé à Anthropic avec sa connexion, comme son `/usage` ;
