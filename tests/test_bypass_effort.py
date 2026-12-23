@@ -184,6 +184,7 @@ def test_turn_in_bypass_mode_shows_no_permission_screen(tmp_path):
             await say(pilot, app, "écris")
             assert await until(pilot, lambda: (tmp_path / "f.txt").exists())
             assert not any(type(s).__name__ == "PermissionScreen" for s in app.screen_stack)
+            assert await until(pilot, lambda: not app.screen.busy)  # fin du tour : l'écran ne se ferme pas pendant une réponse
 
     asyncio.run(go())
 
