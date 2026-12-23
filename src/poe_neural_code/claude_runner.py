@@ -156,8 +156,10 @@ class ClaudeCodeRunner:
         if retry:
             self.memory.archive_message(self.session.conversation_id, "user", user_text)
         await self.bridge.start()
-        cfg_file = Path(tempfile.mkstemp(prefix="eclipse-mcp-", suffix=".json")[1])
-        cfg_file.write_text(json.dumps(self.bridge.mcp_config()), encoding="utf-8")
+        fd, cfg_path = tempfile.mkstemp(prefix="eclipse-mcp-", suffix=".json")
+        cfg_file = Path(cfg_path)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:  # refermé ici : resté ouvert, Windows refuserait de l'effacer en fin de tour
+            f.write(json.dumps(self.bridge.mcp_config()))
         cfg_file.chmod(0o600)  # contient le jeton du pont local
         resume = bool(self.session.claude_session_id)
         if not resume:

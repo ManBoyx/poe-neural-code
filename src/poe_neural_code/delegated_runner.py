@@ -152,7 +152,7 @@ class DelegatedRunner:
                 raw = rl.result()
                 if not raw:
                     break
-                line = raw.decode("utf-8", errors="replace")
+                line = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
                 if a.output == "opencode-json":
                     ev = parse_opencode_line(line.strip())
                     if ev.get("session"):

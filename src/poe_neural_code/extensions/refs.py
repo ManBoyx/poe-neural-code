@@ -18,7 +18,7 @@ def list_files(root: Path, limit: int = 4000) -> list[str]:
     for dp, dns, fns in os.walk(root):
         dns[:] = sorted(d for d in dns if d not in SKIP_DIRS and not d.startswith(".git"))
         for fn in sorted(fns):
-            out.append(str((Path(dp) / fn).relative_to(root)))
+            out.append((Path(dp) / fn).relative_to(root).as_posix())
             if len(out) >= limit:
                 return out
     return out
