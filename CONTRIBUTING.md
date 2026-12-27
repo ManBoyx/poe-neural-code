@@ -1,7 +1,7 @@
 # Contribuer
 
-Eclipse est un logiciel propriétaire. Les contributions extérieures se font **sur invitation** : ouvrez d'abord une
-discussion. Une contribution acceptée implique la cession des droits sur le code fourni au titulaire (voir LICENSE).
+Eclipse est open source, sous [GPL 3](LICENSE), et les contributions sont bienvenues : un ticket pour un bogue ou une idée, une pull request
+pour un changement. Pour un gros changement, ouvrez d'abord un ticket. Votre code reste à vous et il est publié sous la même licence.
 
 ## Structure
 | Dossier | Contenu |

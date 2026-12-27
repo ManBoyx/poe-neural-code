@@ -54,7 +54,7 @@ Dependabot propose chaque semaine les mises à jour de sécurité.
 ## Windows sans certificat de signature de code
 SmartScreen avertit au premier lancement : « Informations complémentaires » puis « Exécuter quand même ».
 Options et coûts : voir `docs/DISTRIBUTION.md`. En résumé :
-- **SignPath Foundation (gratuit) est réservé à l'open source** : incompatible avec la licence propriétaire choisie ;
+- **SignPath Foundation (gratuit) est réservé à l'open source** : possible depuis le passage à la GPL 3, demande à faire ;
 - Azure Trusted Signing coûte environ 10 $/mois, sous conditions d'éligibilité ;
 - un certificat OV coûte 200 à 400 $/an et n'efface pas l'avertissement tant que la réputation n'est pas établie.
 
