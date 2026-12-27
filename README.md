@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/ManBoyx/eclipse-releases/releases/latest"><img src="https://img.shields.io/github/v/release/ManBoyx/eclipse-releases?label=version&color=ff4f5e&labelColor=0c1015" alt="Dernière version"></a>
-  <img src="https://img.shields.io/badge/code-open_source-f3efe6?labelColor=0c1015" alt="Open source">
+  <img src="https://img.shields.io/badge/open_source-GPL_3-f3efe6?labelColor=0c1015" alt="Open source, licence GPL 3">
   <img src="https://img.shields.io/badge/Linux_%C2%B7_Windows-64_bits-f3efe6?labelColor=0c1015" alt="Linux et Windows, 64 bits">
 </p>
 
@@ -117,6 +117,9 @@ gh workflow run compiler.yml                     # compiler sur GitHub : Linux e
 Pour proposer un changement : [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
-Eclipse est open source : tout son code est dans ce dépôt. Conditions : [LICENSE](LICENSE).
+Copyright (c) 2026 ManBoyx. Eclipse est un logiciel libre sous [licence publique générale GNU, version 3](LICENSE) (GPL-3.0-only) : tu peux l'utiliser,
+l'étudier, le modifier et le redistribuer. Si tu distribues une version modifiée, son code doit être publié sous la même licence. Il est fourni sans garantie.
+
+Composants tiers, chacun sous sa licence : Tauri, OpenTUI, SolidJS, Preact et le SDK MCP, entre autres ; police JetBrains Mono / Nerd Fonts (SIL OFL 1.1).
 
 <sub>Captures : la vraie application, avec des réponses d'IA écrites pour la démonstration.</sub>

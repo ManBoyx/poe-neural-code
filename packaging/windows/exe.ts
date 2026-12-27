@@ -6,7 +6,7 @@ export function exeDetails(root: string, version: string, title: string, descrip
   return {
     windows: {
       icon: join(root, "desktop", "src-tauri", "icons", "icon.ico"),
-      title, description, version: `${version.split("-")[0]}.0`, publisher: "ManBoyx", copyright: "© 2026 ManBoyx. Tous droits réservés.",
+      title, description, version: `${version.split("-")[0]}.0`, publisher: "ManBoyx", copyright: "© 2026 ManBoyx. Licence GPL 3.",
     },
   }
 }

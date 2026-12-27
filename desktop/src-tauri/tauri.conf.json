@@ -40,8 +40,8 @@
     "shortDescription": "Eclipse Desktop : programmez avec Claude Code, Poe et d'autres IA",
     "longDescription": "Interface graphique d'Eclipse : conversations, choix du modèle, autorisations avant chaque modification, consommation et budgets.",
     "publisher": "ManBoyx",
-    "copyright": "© 2026 ManBoyx. Tous droits réservés.",
-    "license": "LicenseRef-Proprietary",
+    "copyright": "© 2026 ManBoyx. Licence GPL 3.",
+    "license": "GPL-3.0-only",
     "licenseFile": "../../LICENSE",
     "icon": [
       "icons/32x32.png",

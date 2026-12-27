@@ -79,7 +79,7 @@ qu'un même fichier est téléchargé (réputation). Options :
 
 | Option | Coût | Limite |
 |---|---|---|
-| SignPath Foundation | gratuit | **réservé aux projets open source** (licence OSI, code public) : incompatible avec la licence propriétaire choisie |
+| SignPath Foundation | gratuit | **réservé aux projets open source** (licence OSI, code public) : possible depuis le passage à la GPL 3, demande à faire |
 | Azure Trusted Signing (Artifact Signing) | environ 10 $/mois | conditions d'éligibilité (ancienneté de l'entreprise, ou particuliers selon les pays) à vérifier au moment de l'inscription |
 | Certificat OV classique (Sectigo, SSL.com…) | environ 200 à 400 $/an | clé sur jeton matériel ou HSM cloud ; ne supprime pas l'avertissement tant que la réputation n'est pas établie |
 | Ne pas signer | 0 | avertissement SmartScreen ; documenté dans le README avec la vérification SHA-256 |

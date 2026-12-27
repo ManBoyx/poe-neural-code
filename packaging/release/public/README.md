@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/ManBoyx/eclipse-releases/releases/latest"><img src="https://img.shields.io/github/v/release/ManBoyx/eclipse-releases?label=version&color=ff4f5e&labelColor=0c1015" alt="Dernière version"></a>
-  <img src="https://img.shields.io/badge/code-open_source-f3efe6?labelColor=0c1015" alt="Open source">
+  <img src="https://img.shields.io/badge/open_source-GPL_3-f3efe6?labelColor=0c1015" alt="Open source, licence GPL 3">
   <img src="https://img.shields.io/badge/Linux_%C2%B7_Windows-64_bits-f3efe6?labelColor=0c1015" alt="Linux et Windows, 64 bits">
 </p>
 
@@ -77,6 +77,9 @@ version ici. Les empreintes de tous les fichiers sont dans `SHA256SUMS`.
 Pas encore publiés pour la version 5. Ils arriveront sur cette même page.
 
 ## Licence
-Eclipse est open source. Conditions : [LICENSE](LICENSE). Failles de sécurité : [SECURITY.md](SECURITY.md).
+Copyright (c) 2026 ManBoyx. Eclipse est un logiciel libre sous [licence publique générale GNU, version 3](LICENSE) (GPL-3.0-only) : vous pouvez l'utiliser,
+l'étudier, le modifier et le redistribuer. Si vous distribuez une version modifiée, son code doit être publié sous la même licence. Il est fourni sans garantie.
+
+Code source : [poe-neural-code](https://github.com/ManBoyx/poe-neural-code). Failles de sécurité : [SECURITY.md](SECURITY.md).
 
 <sub>Captures : la vraie application, avec des réponses d'IA écrites pour la démonstration.</sub>

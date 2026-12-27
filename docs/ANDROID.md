@@ -9,7 +9,7 @@
 - **Police JetBrainsMono Nerd Font** embarquée : les icônes d'Eclipse s'affichent.
 
 Techniquement, c'est du Kotlin natif avec Jetpack Compose, et deux bibliothèques sous licence Apache-2.0, compatibles
-avec la licence propriétaire : le terminal est `org.connectbot:termlib` (celui de ConnectBot), le SSH est `sshj` avec BouncyCastle.
+avec la GPL 3 : le terminal est `org.connectbot:termlib` (celui de ConnectBot), le SSH est `sshj` avec BouncyCastle.
 
 ## Sécurité
 | Point | Choix |

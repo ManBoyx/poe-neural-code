@@ -3,7 +3,7 @@
     "description": "Eclipse : terminal de programmation avec agents IA (version portable)",
     "homepage": "https://github.com/ManBoyx/eclipse-releases",
     "license": {
-        "identifier": "Proprietary",
+        "identifier": "GPL-3.0-only",
         "url": "https://github.com/ManBoyx/eclipse-releases/blob/main/LICENSE"
     },
     "architecture": {
