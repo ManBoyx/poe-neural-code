@@ -3,7 +3,7 @@ name = "eclipse-desktop"
 version = "5.0.4"
 description = "Eclipse Desktop : interface graphique du moteur Eclipse"
 authors = ["ManBoyx"]
-license-file = "../../LICENSE"
+license = "GPL-3.0-only"
 edition = "2021"
 publish = false
 

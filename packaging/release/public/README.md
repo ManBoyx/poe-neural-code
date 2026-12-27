@@ -1,10 +1,22 @@
-# Eclipse
+<p align="center">
+  <img src="images/banniere.png" alt="Eclipse : plusieurs IA de code, une seule interface. Linux, Windows, open source." width="100%">
+</p>
 
-Agent de programmation, dans le terminal ou en application de bureau : Claude Code, Codex, OpenCode, Gemini CLI et les fournisseurs par clé
-d'API (Poe, OpenRouter, OpenAI…) dans une seule interface. Claude Code et Codex peuvent travailler ensemble (`/cg`),
-la mémoire de projet économise les tokens, la consommation est suivie, les serveurs MCP sont pris en charge.
+<p align="center">
+  <a href="https://github.com/ManBoyx/eclipse-releases/releases/latest"><img src="https://img.shields.io/github/v/release/ManBoyx/eclipse-releases?label=version&color=ff4f5e&labelColor=0c1015" alt="Dernière version"></a>
+  <img src="https://img.shields.io/badge/open_source-GPL_3-f3efe6?labelColor=0c1015" alt="Open source, licence GPL 3">
+  <img src="https://img.shields.io/badge/Linux_%C2%B7_Windows-64_bits-f3efe6?labelColor=0c1015" alt="Linux et Windows, 64 bits">
+</p>
 
-Ce dépôt contient les versions publiées (exécutables, sommes de contrôle, installateur).
+**Eclipse est un agent de programmation open source**, dans le terminal ou en application de bureau : Claude Code, Codex, OpenCode, Gemini CLI et les
+fournisseurs par clé d'API (Poe, OpenRouter, OpenAI…) dans une seule interface.
+
+Ici, tu télécharges Eclipse. **Le code source est dans [poe-neural-code](https://github.com/ManBoyx/poe-neural-code).**
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/bureau-clair.png">
+  <img src="images/bureau-sombre.png" alt="Application de bureau : Eclipse montre les lignes retirées et ajoutées, et demande l'accord avant de modifier le fichier">
+</picture>
 
 ## Installation
 
@@ -65,4 +77,9 @@ version ici. Les empreintes de tous les fichiers sont dans `SHA256SUMS`.
 Pas encore publiés pour la version 5. Ils arriveront sur cette même page.
 
 ## Licence
-Logiciel propriétaire, gratuit : voir [LICENSE](LICENSE). Failles de sécurité : voir [SECURITY.md](SECURITY.md).
+Copyright (c) 2026 ManBoyx. Eclipse est un logiciel libre sous [licence publique générale GNU, version 3](LICENSE) (GPL-3.0-only) : vous pouvez l'utiliser,
+l'étudier, le modifier et le redistribuer. Si vous distribuez une version modifiée, son code doit être publié sous la même licence. Il est fourni sans garantie.
+
+Code source : [poe-neural-code](https://github.com/ManBoyx/poe-neural-code). Failles de sécurité : [SECURITY.md](SECURITY.md).
+
+<sub>Captures : la vraie application, avec des réponses d'IA écrites pour la démonstration.</sub>

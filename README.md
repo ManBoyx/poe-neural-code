@@ -1,36 +1,44 @@
-# Eclipse 5
+<p align="center">
+  <img src="docs/images/banniere.png" alt="Eclipse : plusieurs IA de code, une seule interface. Linux, Windows, open source." width="100%">
+</p>
 
-**Eclipse** est un agent de programmation dans le terminal. Il réunit Claude Code, Codex et les modèles par clé d'API (Poe, OpenRouter, OpenAI…)
-dans une seule interface, garde la mémoire de tes projets, suit ta consommation et enferme ses commandes dans une sandbox (sous Linux).
+<p align="center">
+  <a href="https://github.com/ManBoyx/eclipse-releases/releases/latest"><img src="https://img.shields.io/github/v/release/ManBoyx/eclipse-releases?label=version&color=ff4f5e&labelColor=0c1015" alt="Dernière version"></a>
+  <img src="https://img.shields.io/badge/open_source-GPL_3-f3efe6?labelColor=0c1015" alt="Open source, licence GPL 3">
+  <img src="https://img.shields.io/badge/Linux_%C2%B7_Windows-64_bits-f3efe6?labelColor=0c1015" alt="Linux et Windows, 64 bits">
+</p>
 
-Version publiée : **5.0.4** (23 décembre 2026), Linux et Windows 64 bits, dans le terminal ou en application de bureau. [Journal des versions](CHANGELOG.md) · [Page de présentation](docs/presentation.html)
+**Eclipse est un agent de programmation open source**, dans le terminal ou en application de bureau. Tu y branches Claude Code, Codex,
+une clé d'API ou un modèle qui tourne chez toi. Il garde la mémoire de chaque projet, compte tes tokens et, par défaut, te montre chaque modification avant de la faire.
+
+[Installer](#installation) · [Premiers pas](#premiers-pas) · [Fonctions](#ce-queclipse-sait-faire) · [Sécurité](#sécurité) · [Développer](#développement) · [Journal des versions](CHANGELOG.md)
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/bureau-clair.png">
+  <img src="docs/images/bureau-sombre.png" alt="Application de bureau : Eclipse montre les lignes retirées et ajoutées, et demande l'accord avant de modifier le fichier">
+</picture>
 
 ## Installation
-### Linux
-Un seul exécutable, sans Python ni Node à installer, placé dans `~/.local/bin/Eclipse` après vérification de son empreinte SHA-256 :
+**Linux**, dans un terminal :
 ```sh
 curl -fsSL https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.sh | sh
 ```
-La même commande met Eclipse à jour. La version précédente reste sous `~/.local/bin/Eclipse.ancien`.
-
-Paquets conseillés : `libsecret` (clés d'API dans le trousseau du système), `bubblewrap` (sandbox) et `alsa-utils` (dictée).
-
-### Windows
-Windows 10 ou 11, 64 bits. Dans PowerShell, sans droits administrateur :
+**Windows 10 et 11**, dans PowerShell :
 ```powershell
 irm https://github.com/ManBoyx/eclipse-releases/releases/latest/download/install.ps1 | iex
 ```
-Différences avec Linux : [docs/WINDOWS.md](docs/WINDOWS.md).
+Sans droits administrateur. L'empreinte SHA-256 est contrôlée avant l'installation, et la même commande sert aux mises à jour.
 
-### Application de bureau
-| Système | Fichiers |
+**Application de bureau**
+
+| Système | Téléchargement |
 |---|---|
 | Linux | [AppImage](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_amd64.AppImage) · [deb](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_amd64.deb) · [rpm](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x86_64.rpm) |
-| Windows | [installateur .exe](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64-setup.exe) · [MSI](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64.msi) · [portable](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64_portable.zip) |
+| Windows | [Installateur .exe](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64-setup.exe) · [MSI](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64.msi) · [Portable](https://github.com/ManBoyx/eclipse-releases/releases/latest/download/Eclipse_x64_portable.zip) |
 
-Les fichiers Windows ne sont pas signés : SmartScreen avertit au premier lancement (« Informations complémentaires », puis « Exécuter quand même »).
-
-Toute version Linux a son `.exe`, pour le terminal comme pour l'application de bureau.
+Sous Linux, trois paquets conseillés : `libsecret` (clés d'API dans le trousseau), `bubblewrap` (sandbox) et `alsa-utils` (dictée).
+Les fichiers Windows ne sont pas signés : au premier lancement, SmartScreen avertit (« Informations complémentaires », puis « Exécuter quand même »).
+L'application de bureau ne se met pas encore à jour toute seule.
 
 ## Premiers pas
 ```sh
@@ -40,6 +48,13 @@ Eclipse ~/Projets/x  # ouvre un dossier
 1. `/provider` choisit un fournisseur ou un agent installé, `/connect` enregistre une clé d'API.
 2. `/projet NOM` crée ou reprend un projet : un dossier par projet, dans `~/Projets`.
 3. Écris ta demande. `@fichier` joint un fichier, `!commande` lance une commande, `/help` liste tout.
+
+![Eclipse dans le terminal : la correction appliquée, son résumé, le modèle, la consommation et la sandbox active](docs/images/terminal.png)
+
+## Claude Code et Codex, ensemble
+Avec `/cg`, les deux agents se partagent la demande : un seul écrit à la fois, l'autre relit, et tu reçois un seul résultat.
+
+![Discussion /cg : Claude Code a fait le travail, Codex l'a relu et approuvé](docs/images/claude-et-codex.png)
 
 ## Ce qu'Eclipse sait faire
 | Domaine | Détail | Commandes |
@@ -71,7 +86,7 @@ Raccourcis : `Échap` interrompt, `Maj+Entrée` va à la ligne, `↑` `↓` rapp
 
 Pour signaler une faille : [SECURITY.md](SECURITY.md).
 
-## État des autres versions
+## Où en est le projet
 | Version | État |
 |---|---|
 | Terminal, Linux et Windows (`.exe`) | publiée (5.0.4) |
@@ -99,5 +114,12 @@ packaging/cli-ts/package.sh                      # construire l'exécutable du s
 gh workflow run compiler.yml                     # compiler sur GitHub : Linux et .exe, terminal et bureau
 ```
 
+Pour proposer un changement : [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licence
-Logiciel propriétaire, gratuit : voir [LICENSE](LICENSE).
+Copyright (c) 2026 ManBoyx. Eclipse est un logiciel libre sous [licence publique générale GNU, version 3](LICENSE) (GPL-3.0-only) : tu peux l'utiliser,
+l'étudier, le modifier et le redistribuer. Si tu distribues une version modifiée, son code doit être publié sous la même licence. Il est fourni sans garantie.
+
+Composants tiers, chacun sous sa licence : Tauri, OpenTUI, SolidJS, Preact et le SDK MCP, entre autres ; police JetBrains Mono / Nerd Fonts (SIL OFL 1.1).
+
+<sub>Captures : la vraie application, avec des réponses d'IA écrites pour la démonstration.</sub>
